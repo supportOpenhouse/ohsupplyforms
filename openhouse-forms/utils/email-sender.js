@@ -319,13 +319,11 @@ ${trDocs.some(d => d.url) ? '<div style="margin-top:16px">' + trDocs.map(d => do
   const pdfFilename = `Token_Request_${p.uid || 'receipt'}.pdf`;
 
   console.log('Building MIME email...');
-  // Add Shrey to CC for Noida / Ghaziabad
-  const city = (p.city || '').toLowerCase();
-  const isNoidaOrGzb = city.includes('noida') || city.includes('ghaziabad') || city.includes('gzb');
-  const tokenCc = isNoidaOrGzb ? 'supply@openhouse.in, bookings@openhouse.in, shrey.vohra@openhouse.in' : 'supply@openhouse.in, bookings@openhouse.in';
-  const tokenCcWithCity = appendCityCc(tokenCc, p.city);
-  const {to:emailTo,cc:emailCc}=testOverride(p.uid,'token_request','accounts@openhouse.in, rahool@openhouse.in',tokenCcWithCity,fromEmail);
-  const emailCcFinal = await addStaffEmails(emailTo, await addManagerEmails(emailTo, emailCc, fromEmail), p);
+  // To crm@openhouse.in only, nobody on CC (4 Dec 2026). Until then it went To accounts@ +
+  // rahool@, CC supply@, bookings@, Shrey (Noida / Ghaziabad), the city head, the POC, the
+  // token requester and their managers. Rahool approves the token in the Supply Closure
+  // Tracker now. The test home keeps its own override.
+  const {to:emailTo,cc:emailCcFinal}=testOverride(p.uid,'token_request','crm@openhouse.in',null,fromEmail);
   const { raw, msgId } = buildMimeEmail({
     from: fromEmail,
     to: emailTo,
