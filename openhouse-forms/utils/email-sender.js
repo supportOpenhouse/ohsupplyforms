@@ -319,7 +319,7 @@ ${trDocs.some(d => d.url) ? '<div style="margin-top:16px">' + trDocs.map(d => do
   const pdfFilename = `Token_Request_${p.uid || 'receipt'}.pdf`;
 
   console.log('Building MIME email...');
-  // To crm@openhouse.in only, nobody on CC (4 Dec 2026). Until then it went To accounts@ +
+  // To support@openhouse.in only, nobody on CC (4 Dec 2026). Until then it went To accounts@ +
   // rahool@, CC supply@, bookings@, Shrey (Noida / Ghaziabad), the city head, the POC, the
   // token requester and their managers. Rahool approves the token in the Supply Closure
   // Tracker now. The test home keeps its own override.
@@ -402,7 +402,9 @@ ${signatoryPhone ? signatoryPhone + '<br>' : ''}Website - <a href="https://www.o
 
   // Build recipient list
   const toList = [p.owner_email, p.co_owner_email, p.third_owner_email].filter(Boolean);
-  const ccList = ['supply@openhouse.in', 'bookings@openhouse.in', 'accounts@openhouse.in',  p.broker_email].filter(Boolean);
+  // bookings@ is no longer on CC (4 Dec 2026). TMD's Send Deal Terms matches
+  // (properties.deal_terms_mail_recipients).
+  const ccList = ['supply@openhouse.in', 'accounts@openhouse.in', p.broker_email].filter(Boolean);
   const dtCcStr = appendCityCc(ccList.join(', '), p.city);
 
   console.log('Building MIME email with PDF attachment...');
