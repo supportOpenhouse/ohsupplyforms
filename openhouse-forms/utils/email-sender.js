@@ -323,7 +323,7 @@ ${trDocs.some(d => d.url) ? '<div style="margin-top:16px">' + trDocs.map(d => do
   // rahool@, CC supply@, bookings@, Shrey (Noida / Ghaziabad), the city head, the POC, the
   // token requester and their managers. Rahool approves the token in the Supply Closure
   // Tracker now. The test home keeps its own override.
-  const {to:emailTo,cc:emailCcFinal}=testOverride(p.uid,'token_request','crm@openhouse.in',null,fromEmail);
+  const {to:emailTo,cc:emailCcFinal}=testOverride(p.uid,'token_request','support@openhouse.in',null,fromEmail);
   const { raw, msgId } = buildMimeEmail({
     from: fromEmail,
     to: emailTo,
