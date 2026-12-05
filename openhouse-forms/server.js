@@ -465,8 +465,10 @@ app.post('/api/admin/property/:uid/replicate', isAuthenticated, isAdmin, async(r
       // The copy is born live in the source's slot. If the source was cancelled, that slot may
       // since have gone to another visit — same no-overlap rule as every other route.
       const{checkSlotIn,slotErrorBody}=require('./utils/slot-guard');
-      const{rows:srcSlot}=await client.query('SELECT field_exec,schedule_date,schedule_time FROM properties WHERE uid=$1',[srcUid]);
-      const slotErr=await checkSlotIn(client,{fieldExec:srcSlot[0].field_exec,date:srcSlot[0].schedule_date,time:srcSlot[0].schedule_time,excludeUid:srcUid});
+      // A source whose visit is already done gives a copy that is a record of a past visit,
+      // not a booking — no calendar slot to protect (and a past slot can't be moved anyway).
+      const{rows:srcSlot}=await client.query('SELECT field_exec,schedule_date,schedule_time,visit_submitted_at FROM properties WHERE uid=$1',[srcUid]);
+      const slotErr=srcSlot[0].visit_submitted_at?null:await checkSlotIn(client,{fieldExec:srcSlot[0].field_exec,date:srcSlot[0].schedule_date,time:srcSlot[0].schedule_time,excludeUid:srcUid});
       if(slotErr){await client.query('ROLLBACK');return res.status(slotErr.status).json(slotErrorBody(slotErr))}
       await client.query(`INSERT INTO properties(${insertCols}) SELECT ${selectExprs} FROM properties WHERE uid=$4`,[newUid,source,lead_id,srcUid]);
       // cancelled_on belongs to the source's cancellation, not the copy's visit.
