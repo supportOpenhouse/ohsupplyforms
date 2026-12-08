@@ -31,3 +31,7 @@ build/
 preview-my-properties.html
 docs/
 graphify-out/
+
+# hub integration (local only)
+/.hub
+.claude/settings.local.json

@@ -1,0 +1,33 @@
+---
+description: Coordination hub protocol — contracts, change notices, handoffs and state shared across all product repos
+globs:
+alwaysApply: true
+---
+
+# Coordination hub protocol
+
+This repo is registered in the coordination hub as **`supply-forms`**. The coordination hub is linked locally at `.hub/`. It is the shared source of truth for API/event contracts, shared logic specs, cross-repo change notices (CHG), handoffs (HO), decisions (ADR) and per-repo state.
+Full rules: `.hub/PROTOCOL.md`. **Read it before writing anything into `.hub/`.**
+If `.hub/` is missing, tell the developer to follow `docs/DEVELOPER-GUIDE.md` in the coordination hub, and don't guess at other repos' interfaces.
+
+## At the start of any task that touches APIs, events, schemas, shared logic or config
+1. Run `git -C .hub pull --rebase --quiet`
+2. Run `python3 .hub/scripts/hub.py inbox supply-forms`. Tell the developer about anything relevant or blocking.
+3. Read `.hub/state/supply-forms.md` and the relevant files in `.hub/contracts/` and `.hub/specs/`. `python3 .hub/scripts/hub.py deps supply-forms` shows neighbours.
+
+## While working
+- Integrate with other repos **only through `.hub/contracts/`**, never by reading their source. If a contract is missing or unclear, create a handoff with `--kind question`.
+- If you change anything another repo relies on, **stop and tell the developer before merging**. That covers an endpoint, field, status code, event, schema, shared rule, env var, auth scope or default. It needs:
+  - the contract updated in `.hub/contracts/<id>/` (spec + CHANGELOG + version bump), via a PR on the coordination hub
+  - a CHG: `python3 .hub/scripts/hub.py new change --repo supply-forms --title "…" --affects a,b`
+  - breaking changes must be `accepted` before merging here. Prefer additive changes plus a deprecation.
+- Need something from another repo? Run `python3 .hub/scripts/hub.py new handoff --repo supply-forms --to <other> --title "…"`.
+- Shared business logic follows `.hub/specs/SPEC-*`. Reference the spec ID in a code comment, and raise conflicts instead of diverging.
+- When you implement your side of a CHG, tick the `- [ ] supply-forms:` line in its Impact section and add the PR link.
+
+## At the end of the task
+Update `.hub/state/supply-forms.md`. Create or close handoffs. Tick CHG boxes. Run `python3 .hub/scripts/hub.py validate`. Show the developer the hub diff, then commit in `.hub` with `[supply-forms] <type>: <summary>` and `git pull --rebase && git push`.
+Direct-to-main only for: own state file, handoffs, new `proposed` CHGs, own checkboxes. Contracts, specs, decisions and the registry go through a PR.
+
+## Never
+Edit another repo's state file or checkbox. Force-push the hub. Drop others' lines when resolving conflicts. Put secrets or customer data in the hub.
