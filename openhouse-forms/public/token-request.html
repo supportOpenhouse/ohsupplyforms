@@ -569,7 +569,9 @@ async function loadData(){const uid=document.getElementById('selUid').value;if(!
     document.getElementById('tokenForm').style.display='block';
     document.getElementById('pdfBtn').disabled=!d.token_submitted_at;
     document.getElementById('emailBtn').disabled=!d.token_submitted_at;
-    if(d.token_request_email_sent===true){const eb=document.getElementById('emailBtn');eb.innerHTML='🔄 Resend Email';eb.style.borderColor='var(--grn)';eb.style.color='var(--grn)';eb.dataset.sent='1'}
+    {const eb=document.getElementById('emailBtn'),sent=d.token_request_email_sent===true; // reset per property, else 'Resend' leaks from the last one loaded
+      eb.innerHTML=sent?'🔄 Resend Email':'📧 Confirm And Proceed';eb.style.borderColor=eb.style.color=sent?'var(--grn)':'var(--ac2)';
+      if(sent)eb.dataset.sent='1';else delete eb.dataset.sent}
     st.className='pf-st show ok';st.textContent=`Loaded: ${uid}${d.token_is_draft?' (Draft)':''}`;
   }catch(e){st.className='pf-st show err';st.textContent=e.message;document.getElementById('tokenForm').style.display='none'}}
 // "Will the owner vacate?" — only for Owner Staying, and then mandatory (Form 6 asks it too).

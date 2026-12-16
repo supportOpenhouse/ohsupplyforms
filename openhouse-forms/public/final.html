@@ -88,7 +88,12 @@ async function loadData(){const uid=document.getElementById('selUid').value;if(!
     if(emails.length){document.getElementById('ownerEmailsList').innerHTML=emails.join('');document.getElementById('ownerEmailsCard').style.display='block'}
     else{document.getElementById('ownerEmailsCard').style.display='none'}
     document.getElementById('emailBtn').disabled=!propData.final_submitted_at;
-    if(propData.final_email_sent===true){const eb=document.getElementById('emailBtn');eb.innerHTML='🔄 Resend Email';eb.style.borderColor='var(--grn)';eb.style.color='var(--grn)';eb.dataset.sent='1'}
+    // Set the button from THIS property every load — without the reset, a "Resend" state
+    // from a previously loaded property stayed on one whose mail was never sent.
+    {const eb=document.getElementById('emailBtn'),sent=propData.final_email_sent===true;
+      eb.innerHTML=sent?'🔄 Resend Email':'📧 Preview Mail';
+      eb.style.borderColor=eb.style.color=sent?'var(--grn)':'var(--ac2)';
+      if(sent)eb.dataset.sent='1';else delete eb.dataset.sent}
     document.getElementById('finalForm').style.display='block';
     st.className='pf-st show ok';st.textContent=`Loaded: ${uid}${propData.final_submitted_at?' (Submitted)':''}`;
   }catch(e){st.className='pf-st show err';st.textContent=e.message;document.getElementById('finalForm').style.display='none'}}

@@ -361,7 +361,9 @@ async function loadUID(uid){
     }
     document.getElementById('cpBillForm').style.display='block';
     document.getElementById('emailBtn').style.display=d.cp_bill_submitted_at?'block':'none';
-    if(d.cp_bill_email_sent===true){const eb=document.getElementById('emailBtn');eb.innerHTML='🔄 Resend Email';eb.style.borderColor='var(--grn)';eb.style.color='var(--grn)';eb.dataset.sent='1'}
+    {const eb=document.getElementById('emailBtn'),sent=d.cp_bill_email_sent===true; // reset per property, else 'Resend' leaks from the last one loaded
+      eb.innerHTML=sent?'🔄 Resend Email':'📧 Preview Mail';eb.style.borderColor=eb.style.color=sent?'var(--grn)':'var(--ac2)';
+      if(sent)eb.dataset.sent='1';else delete eb.dataset.sent}
     st.className='pf-st show ok';st.textContent=`Loaded: ${uid}${d.cp_bill_submitted_at?' (Submitted)':''}`;
   }catch(e){st.className='pf-st show err';st.textContent=e.message;document.getElementById('cpBillForm').style.display='none'}
 }
