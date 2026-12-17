@@ -1,17 +1,18 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"><title>Openhouse — Property Documents for AMA</title><link rel="icon" type="image/png" href="/images/favicon.png">
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"><title>Openhouse — Co-owner &amp; Loan Details (whichever applicable)</title><link rel="icon" type="image/png" href="/images/favicon.png">
 <link rel="stylesheet" href="/css/styles.css">
 <style>
-.doc-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}
-.doc-row:last-child{border-bottom:none}
-.doc-name{flex:1;font-size:13px;font-weight:500}
-.doc-toggle{display:flex;gap:4px}
-.doc-toggle button{padding:4px 14px;border:1.5px solid var(--bd);border-radius:16px;background:var(--bg);font-size:11px;font-weight:600;cursor:pointer;transition:.15s}
-.doc-toggle button.active-yes{background:var(--grn);color:#fff;border-color:var(--grn)}
-.doc-toggle button.active-no{background:var(--red,#b33a2e);color:#fff;border-color:var(--red,#b33a2e)}
-.doc-toggle button.active-na{background:#6b7280;color:#fff;border-color:#6b7280}
-.doc-upload{margin-top:6px;display:none}
-.doc-upload.show{display:block}
+.pu-item{border:2px dashed var(--bd);border-radius:8px;padding:12px;text-align:center;cursor:pointer;transition:.15s;background:var(--bg);position:relative;min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.pu-item:hover{border-color:var(--ac);background:rgba(0,0,0,.01)}
+.pu-item.uploaded{border-color:var(--grn);border-style:solid;background:#f0fdf4}
+.pu-item .pu-icon{font-size:20px;color:var(--tx3)}
+.pu-item.uploaded .pu-icon{color:var(--grn)}
+.pu-item .pu-label{font-size:10px;color:var(--tx3);font-weight:500}
+.pu-item.uploaded .pu-label{color:var(--grn)}
+.pu-item .pu-link{font-size:9px;color:var(--ac2);text-decoration:underline;margin-top:2px}
+.pu-item.missing{border-color:var(--red);background:#fef2f2}
+.pu-item.missing .pu-icon{color:var(--red)}
+.pu-item.missing .pu-label{color:var(--red)}
 .doc-upload-status{font-size:10px;color:var(--grn);margin-top:3px}
 .upload-row{border:1.5px dashed var(--bd);border-radius:8px;padding:10px 14px;text-align:center;cursor:pointer;background:var(--bg);transition:.15s;font-size:11px;color:var(--tx3)}
 .upload-row:hover{border-color:var(--ac)}
@@ -23,7 +24,7 @@
 <body>
 <header class="hdr">
   <a href="/" class="hdr-logo"><img src="/images/logo_2.png" alt="Openhouse" style="height:32px"></a>
-  <div class="hdr-center"><div class="form-name">Property Documents for AMA (For Legal Team)</div></div>
+  <div class="hdr-center"><div class="form-name">Co-owner &amp; Loan Details (whichever applicable)</div></div>
   <div class="hdr-right"></div>
 </header>
 <div class="ctn">
@@ -49,7 +50,29 @@
         <div class="fg"><label id="srcLabel">Source</label><input type="text" id="ro_srcName" class="pre" readonly></div>
         <div class="fg"><label id="srcPhLabel">Phone</label><input type="text" id="ro_srcPhone" class="pre" readonly></div>
       </div>
-      <div class="fg"><label>Type of Agreement</label><input type="text" value="AMA" class="pre" readonly></div>
+    </div>
+
+    <!-- Card: Co-owner KYC, the same four papers Form 3 takes (visible only with a co-owner) -->
+    <div class="card" id="coOwnerDocsCard" style="display:none"><div class="card-t">Co-owner Documents Upload</div>
+      <div id="coOwnerWho" style="font-size:12px;color:var(--tx3)"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">
+        <div class="pu-item" id="pu_coAadhaarFront" onclick="document.getElementById('fi_co_aadhaar_front').click()">
+          <div class="pu-icon">📄</div><div class="pu-label">Aadhaar Card Front</div>
+          <input type="file" id="fi_co_aadhaar_front" accept="image/*,.pdf" style="display:none" onchange="uploadCoDoc(this,'co_aadhaar_front')">
+        </div>
+        <div class="pu-item" id="pu_coAadhaarBack" onclick="document.getElementById('fi_co_aadhaar_back').click()">
+          <div class="pu-icon">📄</div><div class="pu-label">Aadhaar Card Back</div>
+          <input type="file" id="fi_co_aadhaar_back" accept="image/*,.pdf" style="display:none" onchange="uploadCoDoc(this,'co_aadhaar_back')">
+        </div>
+        <div class="pu-item" id="pu_coPan" onclick="document.getElementById('fi_co_pan').click()">
+          <div class="pu-icon">📄</div><div class="pu-label">PAN Card</div>
+          <input type="file" id="fi_co_pan" accept="image/*,.pdf" style="display:none" onchange="uploadCoDoc(this,'co_pan')">
+        </div>
+        <div class="pu-item" id="pu_coCheque" onclick="document.getElementById('fi_co_cheque').click()">
+          <div class="pu-icon">📄</div><div class="pu-label">Cancelled Cheque</div>
+          <input type="file" id="fi_co_cheque" accept="image/*,.pdf" style="display:none" onchange="uploadCoDoc(this,'co_cheque')">
+        </div>
+      </div>
     </div>
 
     <!-- Card: Loan Details (visible only when Form 3 has_loan=Yes) -->
@@ -94,30 +117,18 @@
       </div>
     </div>
 
-    <!-- Card 2: Property Documents -->
-    <div class="card">
-      <div class="card-t">Property Documents</div>
-      <div id="propDocsContainer"></div>
-      <div class="doc-row" id="docsVerifyRow" style="display:none">
-        <div class="doc-name">Documents Verification Done <span class="req">*</span></div>
-        <select id="docsVerifyDd" style="padding:4px 14px;border:1.5px solid var(--bd);border-radius:16px;background:var(--bg);font-size:11px;font-weight:600;cursor:pointer;margin-left:auto;appearance:auto;max-width:140px">
-          <option value="">Select...</option>
-          <option value="Pending">Pending</option>
-          <option value="Physically">Physically</option>
-          <option value="Video Call">Video Call</option>
-        </select>
-      </div>
-    </div>
+    <div class="card" id="nothingCard" style="display:none"><div style="font-size:13px;color:var(--tx3)">
+      This property has no co-owner and no loan, so there is nothing to fill here. Add either in the Token Request (Form 3).</div></div>
 
-    <button type="button" class="btn btn-dark" id="submitBtn" style="width:100%">Submit Details</button>
+    <button type="button" class="btn btn-dark" id="submitBtn" style="width:100%">Save Details</button>
   </div>
 </div>
 
 <div style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;display:none;align-items:center;justify-content:center;padding:20px" id="successModal">
   <div style="background:var(--sf);border-radius:16px;width:100%;max-width:420px;box-shadow:0 16px 48px rgba(0,0,0,.3);text-align:center;padding:40px 30px;animation:popIn .3s ease">
     <div style="font-size:56px;margin-bottom:12px">✅</div>
-    <div style="font-size:18px;font-weight:700;color:var(--tx);margin-bottom:8px">Thank you</div>
-    <div style="font-size:14px;color:var(--tx3);line-height:1.6;margin-bottom:20px">Your request has been forwarded to Legal team.</div>
+    <div style="font-size:18px;font-weight:700;color:var(--tx);margin-bottom:8px">Saved</div>
+    <div style="font-size:14px;color:var(--tx3);line-height:1.6;margin-bottom:20px">The co-owner and loan details are saved on the property.</div>
     <button class="btn btn-dark" onclick="document.getElementById('successModal').style.display='none'" style="padding:10px 32px;font-size:14px">OK</button>
   </div>
 </div>
@@ -147,103 +158,41 @@ async function uploadLoanDoc(input,key){
   input.value='';
 }
 
-function applyLoanVisibility(hasLoan){
-  const show=hasLoan==='Yes';
-  document.getElementById('loanDetailsCard').style.display=show?'block':'none';
-  document.getElementById('loanDocsCard').style.display=show?'block':'none';
-  document.getElementById('docsVerifyRow').style.display=show?'none':'flex';
+// Whichever applies: the co-owner's papers with a co-owner, the loan cards with a loan
+// (both are entered in Form 3).
+const hasLoan=()=>loadedData?.has_loan==='Yes';
+const hasCoOwner=()=>!!String(loadedData?.co_owner||'').trim();
+function applyVisibility(){
+  const show=(id,on)=>{document.getElementById(id).style.display=on?'block':'none'};
+  show('coOwnerDocsCard',hasCoOwner());show('loanDetailsCard',hasLoan());show('loanDocsCard',hasLoan());
+  show('nothingCard',!hasCoOwner()&&!hasLoan());show('submitBtn',hasCoOwner()||hasLoan());
+  document.getElementById('coOwnerWho').textContent=[loadedData?.co_owner,loadedData?.co_owner_number].filter(Boolean).join(' · ');
 }
 
-// Property document definitions
-const PROP_DOCS=[
-  {key:'allotment_letter',label:'Allotment Letter'},
-  {key:'possession_letter',label:'Possession Letter'},
-  {key:'bba',label:'Builder Buyer Agreement'},
-  {key:'conveyance_deed',label:'Conveyance Deed/Sub Lease Deed/Sale Deed'},
-  {key:'parking_allotment',label:'Car Parking letter (if applicable)',optional:true},
-  {key:'noc',label:'NOC (if applicable)',optional:true},
-  {key:'gpa',label:'GPA (if applicable)',optional:true},
-  {key:'mutation',label:'Mutation',isMutation:true}
-];
-let propDocState={};
-
-function buildPropDocs(existing){
-  propDocState={};
-  const container=document.getElementById('propDocsContainer');
-  container.innerHTML='';
-  PROP_DOCS.forEach(doc=>{
-    const saved=existing&&existing[doc.key];
-    const url=saved?saved.url:'';
-
-    if(doc.isMutation){
-      // Mutation: map saved status back to dropdown value
-      const MUTATION_MAP={'NA':'NA','Yes':'Completed','No':'Pending'};
-      const ddVal=saved?MUTATION_MAP[saved.status]||'':'';
-      propDocState[doc.key]={status:saved?.status||'',url:''};
-      const row=document.createElement('div');
-      row.innerHTML=`
-        <div class="doc-row">
-          <div class="doc-name">${doc.label} <span class="req">*</span></div>
-          <select id="mutationDd" style="padding:4px 14px;border:1.5px solid var(--bd);border-radius:16px;background:var(--bg);font-size:11px;font-weight:600;cursor:pointer;margin-left:auto;appearance:auto;max-width:140px" onchange="onMutationDdChange(this.value)">
-            <option value="">Select...</option>
-            <option value="NA" ${ddVal==='NA'?'selected':''}>N/A</option>
-            <option value="Completed" ${ddVal==='Completed'?'selected':''}>Completed</option>
-            <option value="Pending" ${ddVal==='Pending'?'selected':''}>Pending</option>
-          </select>
-        </div>`;
-      container.appendChild(row);
-      return;
-    }
-
-    const status=saved?saved.status:(doc.optional?'':'Yes');
-    propDocState[doc.key]={status,url};
-
-    const row=document.createElement('div');
-    row.innerHTML=`
-      <div class="doc-row">
-        <div class="doc-name">${doc.label}</div>
-        <div class="doc-toggle">
-          <button type="button" data-key="${doc.key}" data-val="Yes" class="${status==='Yes'?'active-yes':''}">Yes</button>
-          <button type="button" data-key="${doc.key}" data-val="No" class="${status==='No'?'active-no':''}">No</button>
-        </div>
-      </div>
-      <div class="doc-upload ${status==='No'?'show':''}" id="docUp_${doc.key}">
-        <div class="upload-row ${url?'done':''}" id="docRow_${doc.key}" onclick="document.getElementById('docFi_${doc.key}').click()">
-          ${url?'✓ Uploaded — click to replace':'📄 Upload document'}
-          <input type="file" id="docFi_${doc.key}" accept="image/*,.pdf" onchange="uploadPropDoc(this,'${doc.key}')">
-        </div>
-        ${url?`<div class="doc-upload-status"><a href="${url}" target="_blank" style="color:var(--ac2);font-size:10px">View uploaded</a></div>`:''}
-      </div>`;
-    container.appendChild(row);
-  });
-  // Toggle handlers
-  container.querySelectorAll('.doc-toggle button').forEach(btn=>{
-    btn.addEventListener('click',function(){
-      const key=this.dataset.key;const val=this.dataset.val;
-      const currentStatus=propDocState[key].status;
-      const docDef=PROP_DOCS.find(d=>d.key===key);
-      // Optional docs can be deselected; required docs cannot
-      if(currentStatus===val&&docDef&&docDef.optional&&val!=='NA'){
-        propDocState[key].status='';
-        this.parentElement.querySelectorAll('button').forEach(b=>{b.className=''});
-        document.getElementById('docUp_'+key).classList.remove('show');
-        return;
-      }
-      propDocState[key].status=val;
-      const toggle=this.parentElement;
-      toggle.querySelectorAll('button').forEach(b=>{b.className=''});
-      if(val==='Yes')this.className='active-yes';
-      else if(val==='No')this.className='active-no';
-      else if(val==='NA')this.className='active-na';
-      document.getElementById('docUp_'+key).classList.toggle('show',val==='No');
-    });
-  });
+// ── Co-owner KYC: private bucket, same columns as Form 3, never required ──
+const coDocUrls={co_aadhaar_front:'',co_aadhaar_back:'',co_pan:'',co_cheque:''};
+const CO_DOC_COL={co_aadhaar_front:'co_owner_aadhaar_front_url',co_aadhaar_back:'co_owner_aadhaar_back_url',co_pan:'co_owner_pan_url',co_cheque:'co_owner_cheque_url'};
+const CO_DOC_ITEM={co_aadhaar_front:'pu_coAadhaarFront',co_aadhaar_back:'pu_coAadhaarBack',co_pan:'pu_coPan',co_cheque:'pu_coCheque'};
+const CO_DOC_LABEL={co_aadhaar_front:'Aadhaar Front',co_aadhaar_back:'Aadhaar Back',co_pan:'PAN Card',co_cheque:'Cancelled Cheque'};
+const coDocView={};   // signed View links (coDocUrls holds the gs:// refs)
+function markCoDoc(key,url){
+  const item=document.getElementById(CO_DOC_ITEM[key]);
+  item.classList.toggle('uploaded',!!url);if(url)item.classList.remove('missing');
+  item.querySelector('.pu-label').innerHTML=CO_DOC_LABEL[key]+(url?' ✓':'');
+  let link=item.querySelector('.pu-link');
+  if(!url){if(link)link.remove();return}
+  if(!link){link=document.createElement('a');link.className='pu-link';link.target='_blank';link.textContent='View';link.onclick=e=>e.stopPropagation();item.appendChild(link)}
+  link.href=url;
 }
-
-function onMutationDdChange(val){
-  const STATUS_MAP={'NA':'NA','Completed':'Yes','Pending':'No'};
-  propDocState.mutation.status=STATUS_MAP[val]||'';
-  propDocState.mutation.url='';
+async function uploadCoDoc(input,key){
+  if(!input.files.length)return;
+  const file=input.files[0];if(file.size>10*1024*1024){toast('File exceeds 10MB','err');return}
+  const item=document.getElementById(CO_DOC_ITEM[key]);item.querySelector('.pu-label').textContent='Uploading...';
+  try{
+    const d=await kycUpload(file,currentUid,'co_owner',key.replace(/^co_/,''));
+    coDocUrls[key]=d.ref;coDocView[key]=d.url;markCoDoc(key,d.url);toast('Uploaded','ok');
+  }catch(e){toast(e.message||'Upload failed','err');markCoDoc(key,coDocView[key]||'')}
+  input.value='';
 }
 
 document.addEventListener('DOMContentLoaded',async()=>{
@@ -256,7 +205,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     const sel=document.getElementById('uidSel');
     sel.innerHTML='<option value="">Select UID...</option>';
     uids.forEach(u=>{const o=document.createElement('option');o.value=u.uid;
-      o.textContent=`${u.uid} — ${[u.tower_no,u.unit_no].filter(Boolean).join('-')} ${u.society_name||''}${u.ama_submitted_at?' ✓':''}`;sel.appendChild(o)});
+      o.textContent=`${u.uid} — ${[u.tower_no,u.unit_no].filter(Boolean).join('-')} ${u.society_name||''}${u.filled?' ✓':''}`;sel.appendChild(o)});
     makeSearchable(sel);
     const p=new URLSearchParams(window.location.search);if(p.get('uid')){sel.value=p.get('uid');loadUID(p.get('uid'))}
   }catch(e){toast('Failed to load','err')}
@@ -293,10 +242,10 @@ async function loadUID(uid){
     }
 
     // Loan prefill — has_loan is owned by Form 3; show details only if Yes
-    const hasLoan=d.has_loan==='Yes'?'Yes':'No';
-    applyLoanVisibility(hasLoan);
-    document.getElementById('loanApplicant').value=d.loan_applicant_name||(hasLoan==='Yes'?(d.owner_broker_name||''):'');
-    document.getElementById('loanCoApplicant').value=d.loan_co_applicant_name||(hasLoan==='Yes'?(d.co_owner||''):'');
+    applyVisibility();
+    for(const[key,col]of Object.entries(CO_DOC_COL)){coDocUrls[key]=d[col]||'';coDocView[key]=d[col]||'';markCoDoc(key,d[col]||'')}
+    document.getElementById('loanApplicant').value=d.loan_applicant_name||(hasLoan()?(d.owner_broker_name||''):'');
+    document.getElementById('loanCoApplicant').value=d.loan_co_applicant_name||(hasLoan()?(d.co_owner||''):'');
     document.getElementById('loanAc').value=d.loan_account_number||'';
     document.getElementById('loanAmt').value=d.outstanding_loan!=null?d.outstanding_loan:'';
     const bankSel=document.getElementById('selBankLoan');
@@ -321,44 +270,16 @@ async function loadUID(uid){
         stEl.innerHTML='';
       }
     });
-    if(d.docs_verification_mode)document.getElementById('docsVerifyDd').value=d.docs_verification_mode;
-    else document.getElementById('docsVerifyDd').value='';
-
-    // Card 2: Property Documents
-    let existingDocs={};
-    try{existingDocs=typeof d.ama_prop_docs==='string'?JSON.parse(d.ama_prop_docs):d.ama_prop_docs||{}}catch(e){}
-    buildPropDocs(existingDocs);
-
     document.getElementById('amaForm').style.display='block';
-    st.className='pf-st show ok';st.textContent=`Loaded: ${uid}${d.ama_submitted_at?' (Submitted)':''}${d.core_home_id?` · Home #${d.core_home_id}`:''}`;
+    st.className='pf-st show ok';st.textContent=`Loaded: ${uid}${d.core_home_id?` · Home #${d.core_home_id}`:''}`;
   }catch(e){st.className='pf-st show err';st.textContent=e.message;document.getElementById('amaForm').style.display='none'}
-}
-
-async function uploadPropDoc(input,key){
-  if(!input.files.length)return;
-  if(!cloudCfg){toast('Upload not ready','warn');return}
-  const file=input.files[0];if(file.size>10*1024*1024){toast('File exceeds 10MB','err');return}
-  const row=document.getElementById('docRow_'+key);
-  row.textContent='Uploading...';
-  try{
-    const fd=new FormData();fd.append('file',file);fd.append('upload_preset',cloudCfg.uploadPreset);fd.append('folder','ama-prop-docs');
-    const r=await fetch(`https://api.cloudinary.com/v1_1/${cloudCfg.cloudName}/auto/upload`,{method:'POST',body:fd});
-    const d=await r.json();if(!d.secure_url)throw new Error('Upload failed');
-    propDocState[key].url=d.secure_url;
-    row.className='upload-row done';row.innerHTML=`✓ Uploaded — click to replace<input type="file" id="docFi_${key}" accept="image/*,.pdf" onchange="uploadPropDoc(this,'${key}')" style="display:none">`;
-    row.parentElement.querySelector('.doc-upload-status')?.remove();
-    const st=document.createElement('div');st.className='doc-upload-status';st.innerHTML=`<a href="${d.secure_url}" target="_blank" style="color:var(--ac2);font-size:10px">View uploaded</a>`;
-    row.parentElement.appendChild(st);
-    toast('Uploaded','ok');
-  }catch(e){toast('Upload failed','err');row.innerHTML=`📄 Upload document<input type="file" id="docFi_${key}" accept="image/*,.pdf" onchange="uploadPropDoc(this,'${key}')" style="display:none">`}
 }
 
 function getRadioVal(name){const el=document.querySelector(`input[name="${name}"]:checked`);return el?el.value:''}
 document.getElementById('submitBtn').addEventListener('click',()=>{
   if(!currentUid){toast('Select a UID','warn');return}
-  // has_loan is owned by Form 3; AMA only requires loan details when it was Yes
-  const hasLoan=loadedData?.has_loan==='Yes'?'Yes':'No';
-  if(hasLoan==='Yes'){
+  // has_loan is owned by Form 3; the loan details are required only when it was Yes
+  if(hasLoan()){
     if(!document.getElementById('loanApplicant').value.trim()){toast('Loan Applicant Name required','err');return}
     if(!document.getElementById('selBankLoan').value){toast('Loan Bank Name required','err');return}
     if(document.getElementById('selBankLoan').value==='Others'&&!document.getElementById('bankOther').value.trim()){toast('Specify Loan Bank Name','err');return}
@@ -368,29 +289,9 @@ document.getElementById('submitBtn').addEventListener('click',()=>{
     document.getElementById('up_soa').classList.remove('missing');
     if(!loanDocUrls.soa){document.getElementById('up_soa').classList.add('missing');toast(`Upload required: ${LOAN_DOC_LABEL.soa}`,'err');return}
   }
-  // Validate property documents: required docs need Yes/No, No requires mandatory upload
-  const missingPropDocs=[];
-  for(const doc of PROP_DOCS){
-    const st=propDocState[doc.key];
-    if(doc.isMutation)continue; // validated separately below
-    if(!doc.optional&&!st.status){missingPropDocs.push(doc.label+' (select Yes/No)')}
-    if(!doc.optional&&st.status==='No'&&!st.url){
-      const row=document.getElementById('docRow_'+doc.key);if(row)row.classList.add('missing');
-      missingPropDocs.push(doc.label+' (upload required)')
-    }
-  }
-  // Mutation is required — must select from dropdown
-  if(!propDocState.mutation?.status){missingPropDocs.push('Mutation (select status)')}
-  // Docs verification required when no loan
-  const docsVerifyVisible=document.getElementById('docsVerifyRow').style.display!=='none';
-  if(docsVerifyVisible&&!document.getElementById('docsVerifyDd').value){missingPropDocs.push('Documents Verification Done (select mode)')}
-  if(missingPropDocs.length){toast(`${missingPropDocs[0]}`,'err');return}
   const body={uid:currentUid};
-  // When loan exists, docs verification field is hidden → send null
-  body.docs_verification_mode=docsVerifyVisible?(document.getElementById('docsVerifyDd').value||null):null;
-  body.ama_prop_docs=JSON.stringify(propDocState);
-  // Loan payload — has_loan stays owned by Form 3; only details written here
-  if(hasLoan==='Yes'){
+  if(hasCoOwner())for(const[key,col]of Object.entries(CO_DOC_COL)){body[col]=coDocUrls[key]||null}
+  if(hasLoan()){
     const bankVal=document.getElementById('selBankLoan').value;
     body.loan_applicant_name=document.getElementById('loanApplicant').value.trim()||null;
     body.loan_co_applicant_name=document.getElementById('loanCoApplicant').value.trim()||null;
@@ -401,10 +302,6 @@ document.getElementById('submitBtn').addEventListener('click',()=>{
     body.ama_sanction_url=loanDocUrls.sanction||null;
     body.ama_soa_url=loanDocUrls.soa||null;
     body.ama_lod_url=loanDocUrls.lod||null;
-  }else{
-    body.loan_applicant_name=null;body.loan_co_applicant_name=null;body.bank_name_loan=null;
-    body.loan_account_number=null;body.outstanding_loan=null;body.loan_pay_willingness=null;
-    body.ama_sanction_url=null;body.ama_soa_url=null;body.ama_lod_url=null;
   }
 
   submitBtn(document.getElementById('submitBtn'),async()=>{

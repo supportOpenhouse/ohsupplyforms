@@ -440,7 +440,7 @@ function render(){let d=[...allData];const q=document.getElementById('fQ').value
       if(!p.visit_submitted_at)acts.push(`<a href="/visit?uid=${p.uid}" class="link">Visit</a>`);
       if(p.visit_submitted_at&&!p.token_submitted_at)acts.push(`<a href="/token-request?uid=${p.uid}" class="link">Token</a>`);
       if((p.token_submitted_at||p.token_is_draft)&&!p.token_deal_submitted_at)acts.push(`<a href="/token-deal?uid=${p.uid}" class="link">Deal</a>`);
-      if(p.token_deal_submitted_at&&!p.ama_submitted_at)acts.push(`<a href="/ama-details?uid=${p.uid}" class="link">AMA</a>`);
+      if(p.token_deal_submitted_at&&!p.pending_request_submitted_at)acts.push(`<a href="/ama-details?uid=${p.uid}" class="link" title="Co-owner & Loan Details">CoOwner/Loan</a>`);
       if(p.ama_submitted_at&&!p.pending_request_submitted_at)acts.push(`<a href="/pending-request?uid=${p.uid}" class="link">AMASigned</a>`);
       if(p.pending_request_submitted_at&&!p.listing_submitted_at)acts.push(`<a href="/listing?uid=${p.uid}" class="link">List</a>`);
       const isDirect=/^OH[A-Z]*D[0-9]/.test(p.uid||'');
@@ -715,7 +715,7 @@ function buildModal(p){
     ${efRO('Submitted',fmtDtFull(p.token_deal_submitted_at))}${efLock('token_deal_email_sent',p.token_deal_email_sent)}
   </div></div>`;
 
-  html+=`<div class="prev-section"><div class="prev-section-t">AMA Details (Form 5)</div><div class="prev-grid">
+  html+=`<div class="prev-section"><div class="prev-section-t">AMA, Co-owner &amp; Loan Details (Form 5)</div><div class="prev-grid">
     ${ef('Loan Applicant','loan_applicant_name',p.loan_applicant_name)}${ef('Loan Co-applicant','loan_co_applicant_name',p.loan_co_applicant_name)}${efSel('Loan Bank','bank_name_loan',p.bank_name_loan,FORM_OPTS.banks)}
     ${ef('Loan A/C','loan_account_number',p.loan_account_number)}${ef('Outstanding (₹)','outstanding_loan',p.outstanding_loan,'number')}${efSel('Willing to Pay','loan_pay_willingness',p.loan_pay_willingness,FORM_OPTS.yesNo)}
     ${efSel('PG Non Forfeitable','ama_pg_non_forfeitable',p.ama_pg_non_forfeitable,FORM_OPTS.yesNo)}
@@ -726,7 +726,7 @@ function buildModal(p){
     ${efSel('Docs Verification Mode','docs_verification_mode',p.docs_verification_mode,['Physically','Video Call'])}
     ${pvLink('Sanction Letter',p.ama_sanction_url)}${pvLink('Statement of Accounts',p.ama_soa_url)}${pvLink('LOD',p.ama_lod_url)}
     <div class="prev-item full"><div class="pi-label">Property Documents</div><div class="pi-value${propDocsHtml==='—'?' empty':''}"><div style="white-space:normal;line-height:1.6">${propDocsHtml}</div></div></div>
-    ${efRO('Submitted',fmtDtFull(p.ama_submitted_at))}
+    ${efRO('AMA Req (set by the CRM)',fmtDtFull(p.ama_submitted_at))}
   </div></div>`;
 
   html+=`<div class="prev-section"><div class="prev-section-t">AMA Ack & Pending Amount (Form 6)</div><div class="prev-grid">
@@ -888,7 +888,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
 });
 
 const FORM_KEYS=['schedule','visit','token-request','token-deal','ama-details','pending-request','cp-bill','final','listing','admin_p'];
-const FORM_LABELS={schedule:'Schedule',visit:'Audit','token-request':'Token Req','token-deal':'Deal Terms','ama-details':'AMA Req','pending-request':'AMA Signed',final:'Key Handover','cp-bill':'CP Bill',listing:'Listing',admin_p:'Admin Panel'};
+const FORM_LABELS={schedule:'Schedule',visit:'Audit','token-request':'Token Req','token-deal':'Deal Terms','ama-details':'Co-owner & Loan','pending-request':'AMA Signed',final:'Key Handover','cp-bill':'CP Bill',listing:'Listing',admin_p:'Admin Panel'};
 let allUsers=[],userSortCol='email',userSortDir='asc';
 // ══════ ADD SOCIETY (admin only) ══════
 // Micro market mirrors locality while the tickbox is on; unticking frees the field.
