@@ -702,7 +702,7 @@ function buildModal(p){
     ${efArea('Remarks (Printed)','token_remarks_printed',p.token_remarks_printed)}${efArea('Remarks (Internal)','token_remarks',p.token_remarks)}${efRO('Submitted',fmtDtFull(p.token_submitted_at))}${efLock('token_request_email_sent',p.token_request_email_sent)}
   </div></div>`;
 
-  html+=`<div class="prev-section"><div class="prev-section-t">Deal Terms (Form 4)</div><div class="prev-grid">
+  html+=`<div class="prev-section"><div class="prev-section-t">Deal Terms (CRM)</div><div class="prev-grid">
     ${ef('Token Amount (₹)','deal_token_amount',p.deal_token_amount,'number')}${ef('Bank Name','deal_bank_name',p.deal_bank_name)}${ef('Account No','deal_bank_account_number',p.deal_bank_account_number)}
     ${ef('IFSC','deal_ifsc_code',p.deal_ifsc_code)}${ef('Transfer Date','deal_transfer_date',p.deal_transfer_date,'date')}${ef('NEFT Ref','deal_neft_reference',p.deal_neft_reference)}
     ${ef('Owner Email','owner_email',p.owner_email)}${ef('Co-owner Email','co_owner_email',p.co_owner_email)}${ef('Co-owner Number','co_owner_number',p.co_owner_number)}
@@ -710,7 +710,7 @@ function buildModal(p){
     ${efRO('Submitted',fmtDtFull(p.token_deal_submitted_at))}${efLock('token_deal_email_sent',p.token_deal_email_sent)}
   </div></div>`;
 
-  html+=`<div class="prev-section"><div class="prev-section-t">AMA, Co-owner &amp; Loan Details (Form 5)</div><div class="prev-grid">
+  html+=`<div class="prev-section"><div class="prev-section-t">AMA, Co-owner &amp; Loan Details (Form 4)</div><div class="prev-grid">
     ${ef('Loan Applicant','loan_applicant_name',p.loan_applicant_name)}${ef('Loan Co-applicant','loan_co_applicant_name',p.loan_co_applicant_name)}${efSel('Loan Bank','bank_name_loan',p.bank_name_loan,FORM_OPTS.banks)}
     ${ef('Loan A/C','loan_account_number',p.loan_account_number)}${ef('Outstanding (₹)','outstanding_loan',p.outstanding_loan,'number')}${efSel('Willing to Pay','loan_pay_willingness',p.loan_pay_willingness,FORM_OPTS.yesNo)}
     ${efSel('PG Non Forfeitable','ama_pg_non_forfeitable',p.ama_pg_non_forfeitable,FORM_OPTS.yesNo)}
@@ -724,14 +724,14 @@ function buildModal(p){
     ${efRO('AMA Req (set by the CRM)',fmtDtFull(p.ama_submitted_at))}
   </div></div>`;
 
-  html+=`<div class="prev-section"><div class="prev-section-t">AMA Ack & Pending Amount (Form 6)</div><div class="prev-grid">
+  html+=`<div class="prev-section"><div class="prev-section-t">AMA Ack & Pending Amount (CRM)</div><div class="prev-grid">
     ${ef('AMA Date','ama_date',p.ama_date,'date')}${efSel('Owner Will Vacate?','owner_will_vacate',p.owner_will_vacate,['Yes','No'])}${pvLink('Signed AMA',p.signed_ama_url)}
     ${pvLink('Co-owner Aadhaar Front',p.co_owner_aadhaar_front_url)}${pvLink('Co-owner Aadhaar Back',p.co_owner_aadhaar_back_url)}
     ${pvLink('Co-owner PAN',p.co_owner_pan_url)}${pvLink('Co-owner Cheque',p.co_owner_cheque_url)}
     ${efRO('Submitted',fmtDtFull(p.pending_request_submitted_at))}${efLock('pending_request_email_sent',p.pending_request_email_sent)}
   </div></div>`;
 
-  html+=`<div class="prev-section"><div class="prev-section-t">Listing (Form 7)</div><div class="prev-grid">
+  html+=`<div class="prev-section"><div class="prev-section-t">Listing (CRM)</div><div class="prev-grid">
     ${ef('Super Area (sqft)','super_area',p.super_area,'number')}${ef('Carpet Area (sqft)','carpet_area',p.carpet_area,'number')}
     ${efSel('Seller Residential Status','seller_residential_status',p.seller_residential_status,['RI','NRI'])}${efSel('Sellers on Registry','sellers_available_on_registry',p.sellers_available_on_registry,FORM_OPTS.yesNo)}
     ${ef('Asking Price (L)','listing_asking_price',p.listing_asking_price,'number')}${ef('Society Age (yrs)','society_age_years',p.society_age_years,'number')}
@@ -743,7 +743,7 @@ function buildModal(p){
     ${efRO('Submitted',fmtDtFull(p.listing_submitted_at))}
   </div></div>`;
 
-  html+=`<div class="prev-section"><div class="prev-section-t">CP Bill Generation (Form 8)</div><div class="prev-grid">
+  html+=`<div class="prev-section"><div class="prev-section-t">CP Bill Generation (CRM)</div><div class="prev-grid">
     ${ef('CP Code','cp_code',p.cp_code)}${ef('CP Name','cp_name',p.cp_name)}${ef('CP Phone','cp_phone',p.cp_phone)}
     ${ef('CP Firm','cp_firm',p.cp_firm)}${ef('CP Email','cp_email',p.cp_email)}${efSel('GST Applicable','gst_applicable',p.gst_applicable,FORM_OPTS.yesNo)}
     ${efSel('Deal Type','deal_type',p.deal_type,['Acquisition/Supply'])}${ef('OH Model','oh_acquired_model',p.oh_acquired_model)}
@@ -757,7 +757,7 @@ function buildModal(p){
     ${efRO('Submitted',fmtDtFull(p.cp_bill_submitted_at))}${efLock('cp_bill_email_sent',p.cp_bill_email_sent)}
   </div></div>`;
 
-  html+=`<div class="prev-section"><div class="prev-section-t">Key Handover (Form 9)</div><div class="prev-grid">
+  html+=`<div class="prev-section"><div class="prev-section-t">Key Handover (Form 5)</div><div class="prev-grid">
     ${ef('Remaining (₹)','remaining_amount',p.remaining_amount,'number')}${ef('Actual Key Handover Date','key_handover_date',p.key_handover_date,'date')}
     ${efRO('Submitted',fmtDtFull(p.final_submitted_at))}${efLock('final_email_sent',p.final_email_sent)}
   </div></div>`;
@@ -802,7 +802,7 @@ async function onCrmPreTokenTick(el){
 }
 
 // Some columns are rendered in two sections: key_handover_date (Tentative + Actual —
-// one column; Form 9 overwrites the tentative date with the actual one),
+// one column; Key Handover overwrites the tentative date with the actual one),
 // deal_token_amount (Token Request + Deal Terms), gas_pipeline. saveModal posts by
 // name and the LAST copy wins, so an edit to the first copy was silently overwritten
 // by the untouched second one. Keep every copy in sync: whichever is edited gets saved.
