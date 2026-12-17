@@ -5,6 +5,20 @@ const{sendTokenRequestEmail}=require('../utils/email-sender');
 const{visibilityFilter}=require('../utils/visibility');
 const{notifyTokenRequest}=require('../utils/whatsapp');
 
+// Has this property's token been paid? Supply's own record first (transfer date, NEFT
+// reference, or Deal Terms sent), then the CRM's, which can hold a payment supply was never
+// told about. With the CRM database unset or down, supply's record decides.
+async function tokenPaid(p){
+  if(p.deal_transfer_date||String(p.deal_neft_reference||'').trim()||p.token_deal_submitted_at)return true;
+  const tmdPool=require('../db/tmdPool');
+  if(!tmdPool)return false;
+  try{
+    const{rows}=await tmdPool.query(`SELECT 1 FROM finance_entries f JOIN deals d ON d.id=f.deal_id JOIN units u ON u.id=d.unit_id
+      WHERE u.property_uid=$1 AND d.status<>'cancelled' AND f.kind='token_amount' AND f.booking_id IS NULL LIMIT 1`,[p.uid]);
+    return rows.length>0;
+  }catch(e){console.error('Token paid check (CRM):',e.message);return false}
+}
+
 module.exports=function(pool){
   router.get('/prefill/:uid',async(req,res)=>{
     try{const{rows}=await pool.query(`SELECT p.*,
@@ -35,6 +49,11 @@ module.exports=function(pool){
       if(!isDraft&&!em('owner_email')&&!oldRow.owner_email)return res.status(400).json({error:'Owner email is required'});
       // Co-owner KYC (Aadhaar front/back, PAN, cancelled cheque) is optional: uploaded files
       // are saved (keep-if-null below), but a submit is never blocked for missing ones.
+
+      // A REJECTED token submitted again goes back to Pending on the Supply Closure Tracker,
+      // for a fresh decision (17 Dec 2026). Only while the token isn't paid; an approved one
+      // stands. The rejection's remark stays in the tracker's Notes.
+      const reopen=!isDraft&&oldRow.token_approval==='not_approved'&&!(await tokenPaid(oldRow));
 
       // Form 3 re-writes the unit's identity columns on every submit, so a field
       // that arrives blank BLANKS the stored value. That is how floor was lost:
@@ -78,6 +97,9 @@ module.exports=function(pool){
         third_owner_email=COALESCE($57,third_owner_email),broker_email=COALESCE($58,broker_email),
         co_owner_aadhaar_front_url=COALESCE($59,co_owner_aadhaar_front_url),co_owner_aadhaar_back_url=COALESCE($60,co_owner_aadhaar_back_url),
         co_owner_pan_url=COALESCE($61,co_owner_pan_url),co_owner_cheque_url=COALESCE($62,co_owner_cheque_url),
+        token_approval=CASE WHEN $63::boolean AND token_approval='not_approved' THEN NULL ELSE token_approval END,
+        token_approval_by=CASE WHEN $63::boolean AND token_approval='not_approved' THEN NULL ELSE token_approval_by END,
+        token_approval_at=CASE WHEN $63::boolean AND token_approval='not_approved' THEN NULL ELSE token_approval_at END,
         token_submitted_at=CASE WHEN $18=FALSE THEN NOW() ELSE token_submitted_at END,updated_at=NOW()
         WHERE uid=$19`,
         [d.token_requested_by||null,d.deal_token_amount!=null&&d.deal_token_amount!==''?parseFloat(d.deal_token_amount):null,
@@ -106,8 +128,10 @@ module.exports=function(pool){
          // Co-owner KYC (moved here from the retired Form 6). Keep-if-null, so a file
          // added in the CRM or the Seller App is never wiped by a resubmit.
          d.co_owner_aadhaar_front_url||null,d.co_owner_aadhaar_back_url||null,
-         d.co_owner_pan_url||null,d.co_owner_cheque_url||null]);
+         d.co_owner_pan_url||null,d.co_owner_cheque_url||null,reopen]);
       res.json({success:true,uid:d.uid,draft:isDraft});
+      if(reopen)logger.log(d.uid,'token_approval_reopened','token_approval',req.user?.email,req.user?.name,
+        {field:'token_approval',old:'not_approved',new:'',why:'Form 3 resubmitted',rejected_by:oldRow.token_approval_by,rejected_at:oldRow.token_approval_at}).catch(()=>{});
       pool.query('SELECT * FROM properties WHERE uid=$1',[d.uid]).then(({rows:nu})=>
         logger.logFormSubmit(d.uid,'token_request_submitted',3,req.user?.email,req.user?.name,{isDraft,wasSubmitted,oldRow,newRow:nu[0]})).catch(()=>{});
     }catch(e){console.error('TokenReq:',e);res.status(500).json({error:e.message})}
