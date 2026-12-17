@@ -6,8 +6,10 @@ const{visibilityFilter}=require('../utils/visibility');
 // ama_submitted_at, which is what every app reads as "AMA Req". The CRM sets that now, when
 // the deal reads AMA Pending there (Transaction-Management-Dashboard backend/app/amareq.py),
 // so nothing here may touch it. Mutation moved to the CRM too, still in ama_prop_docs.mutation.
+// The loan's papers (sanction letter, statement of accounts, LOD) are uploaded on the CRM's
+// Loan & Legal card only, so they aren't written here either.
 const CO_DOCS=['co_owner_aadhaar_front_url','co_owner_aadhaar_back_url','co_owner_pan_url','co_owner_cheque_url'];
-const LOAN=['loan_applicant_name','loan_co_applicant_name','bank_name_loan','loan_account_number','outstanding_loan','loan_pay_willingness','ama_sanction_url','ama_soa_url','ama_lod_url'];
+const LOAN=['loan_applicant_name','loan_co_applicant_name','bank_name_loan','loan_account_number','outstanding_loan','loan_pay_willingness'];
 const hasCoOwner=p=>!!String(p.co_owner||'').trim(),hasLoan=p=>p.has_loan==='Yes';
 
 module.exports=function(pool){
@@ -21,7 +23,7 @@ module.exports=function(pool){
     try{const vis=visibilityFilter(req.user);const{rows}=await pool.query(`SELECT uid,city,society_name,unit_no,tower_no,owner_broker_name,token_deal_submitted_at,
         ((COALESCE(TRIM(co_owner),'')<>'' OR has_loan='Yes')
          AND (COALESCE(TRIM(co_owner),'')='' OR num_nonnulls(${CO_DOCS.join(',')})=${CO_DOCS.length})
-         AND (has_loan IS DISTINCT FROM 'Yes' OR num_nonnulls(loan_account_number,ama_soa_url)=2)) AS filled
+         AND (has_loan IS DISTINCT FROM 'Yes' OR loan_account_number IS NOT NULL)) AS filled
       FROM properties WHERE token_deal_submitted_at IS NOT NULL AND is_dead IS NOT TRUE AND is_token_refunded IS NOT TRUE AND replicated IS NOT TRUE${vis.clause} ORDER BY updated_at DESC`,vis.params);res.json(rows)}catch(e){res.status(500).json({error:e.message})}
   });
   router.post('/submit',async(req,res)=>{
