@@ -49,14 +49,13 @@
 </div>
 
 <script>
-// The old forms 4, 6, 7 and 8 are closed (middleware/auth.js HIDDEN_FORMS). Renumbered 17 Dec 2026:
-// Co-owner & Loan Details was 5, Key Handover was 9 (activity_logs keep the old numbers).
+// 4, 6, 7 and 8 are closed (middleware/auth.js HIDDEN_FORMS); the rest keep their numbers.
 const FORMS=[
   {key:'schedule',num:1,title:'Visit Schedule',desc:'Create a new visit schedule & UID',href:'/schedule'},
   {key:'visit',num:2,title:'Visit Form (Audit Form)',desc:'Property inspection & room details',href:'/visit'},
   {key:'token-request',num:3,title:'Token Request (For Internal Team)',desc:'Token amount, deal terms & documents',href:'/token-request'},
-  {key:'ama-details',num:4,title:'Co-owner & Loan Details (whichever applicable)',desc:'Co-owner KYC, loan details & loan documents',href:'/ama-details'},
-  {key:'final',num:5,title:'Key Handover Acknowledgement (For Owner)',desc:'Key handover date & email to owner',href:'/final'}
+  {key:'ama-details',num:5,title:'Co-owner & Loan Details (whichever applicable)',desc:'Co-owner KYC, loan details & loan documents',href:'/ama-details'},
+  {key:'final',num:9,title:'Key Handover Acknowledgement (For Owner)',desc:'Key handover date & email to owner',href:'/final'}
 ];
 document.addEventListener('DOMContentLoaded',async()=>{
   try{

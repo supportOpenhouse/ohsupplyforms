@@ -27,7 +27,7 @@ module.exports=function(pool){
       const ownerNo=r.occupancy_status==='Owner Staying'&&r.owner_will_vacate==='No';
       let khd;
       if(ownerNo){
-        if(!r.ama_date)return res.status(400).json({error:'Date of AMA missing. Set it on AMA Executed in the CRM first'});
+        if(!r.ama_date)return res.status(400).json({error:'Date of AMA missing — submit Form 6 first'});
         khd=r.ama_date;
       }else{
         if(!d.key_handover_date)return res.status(400).json({error:'Actual Key Handover Date required'});

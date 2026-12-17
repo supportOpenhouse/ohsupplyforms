@@ -2,7 +2,7 @@ const express=require('express'),router=express.Router();
 const logger=require('../utils/logger');
 const{visibilityFilter}=require('../utils/visibility');
 
-// Co-owner & Loan Details (Form 4; Form 5 before 17 Dec 2026, and in activity_logs still). Until 17 Dec 2026 it was the AMA request: saving it set
+// Form 5: Co-owner & Loan Details. Until 17 Dec 2026 it was the AMA request: saving it set
 // ama_submitted_at, which is what every app reads as "AMA Req". The CRM sets that now, when
 // the deal reads AMA Pending there (Transaction-Management-Dashboard backend/app/amareq.py),
 // so nothing here may touch it. Mutation moved to the CRM too, still in ama_prop_docs.mutation.

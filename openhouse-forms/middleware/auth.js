@@ -12,8 +12,7 @@ const API_FORM_MAP = {
   '/api/final': 'final', '/api/cp-bill': 'cp-bill', '/api/listing': 'listing'
 };
 
-// Deal Terms, Pending Amount Request, Listing and CP Bill (the old forms 4, 6, 7 and 8) are
-// retired (17 Dec 2026): the CRM does their work. Closed to everyone,
+// Forms 4, 6, 7 and 8 are retired (17 Dec 2026): the CRM does their work. Closed to everyone,
 // admins and "all forms" users included, whatever is in allowed_forms. To bring one back:
 // take it out of here, and put back its lines in public/index.html and public/admin.html.
 const HIDDEN_FORMS = ['token-deal', 'pending-request', 'listing', 'cp-bill'];
