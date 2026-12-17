@@ -49,15 +49,12 @@
 </div>
 
 <script>
+// 4, 6, 7 and 8 are closed (middleware/auth.js HIDDEN_FORMS); the rest keep their numbers.
 const FORMS=[
   {key:'schedule',num:1,title:'Visit Schedule',desc:'Create a new visit schedule & UID',href:'/schedule'},
   {key:'visit',num:2,title:'Visit Form (Audit Form)',desc:'Property inspection & room details',href:'/visit'},
   {key:'token-request',num:3,title:'Token Request (For Internal Team)',desc:'Token amount, deal terms & documents',href:'/token-request'},
-  {key:'token-deal',num:4,title:'Deal Terms (For Owner)',desc:'Confirm token & preview deal',href:'/token-deal'},
   {key:'ama-details',num:5,title:'Co-owner & Loan Details (whichever applicable)',desc:'Co-owner KYC, loan details & loan documents',href:'/ama-details'},
-  {key:'pending-request',num:6,title:'AMA Acknowledgement & Pending Amount Request (For Owner & Internal Team)',desc:'AMA date, payment split & email to accounts',href:'/pending-request'},
-  {key:'listing',num:7,title:'Listing Details',desc:'Prepare property for listing',href:'/listing'},
-  {key:'cp-bill',num:8,title:'CP Bill Generation (For Internal Team)',desc:'CP details, documents & email to accounts',href:'/cp-bill'},
   {key:'final',num:9,title:'Key Handover Acknowledgement (For Owner)',desc:'Key handover date & email to owner',href:'/final'}
 ];
 document.addEventListener('DOMContentLoaded',async()=>{

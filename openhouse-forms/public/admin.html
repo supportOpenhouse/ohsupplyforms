@@ -439,12 +439,7 @@ function render(){let d=[...allData];const q=document.getElementById('fQ').value
     if(!dead&&!refunded){
       if(!p.visit_submitted_at)acts.push(`<a href="/visit?uid=${p.uid}" class="link">Visit</a>`);
       if(p.visit_submitted_at&&!p.token_submitted_at)acts.push(`<a href="/token-request?uid=${p.uid}" class="link">Token</a>`);
-      if((p.token_submitted_at||p.token_is_draft)&&!p.token_deal_submitted_at)acts.push(`<a href="/token-deal?uid=${p.uid}" class="link">Deal</a>`);
       if(p.token_deal_submitted_at&&!p.pending_request_submitted_at)acts.push(`<a href="/ama-details?uid=${p.uid}" class="link" title="Co-owner & Loan Details">CoOwner/Loan</a>`);
-      if(p.ama_submitted_at&&!p.pending_request_submitted_at)acts.push(`<a href="/pending-request?uid=${p.uid}" class="link">AMASigned</a>`);
-      if(p.pending_request_submitted_at&&!p.listing_submitted_at)acts.push(`<a href="/listing?uid=${p.uid}" class="link">List</a>`);
-      const isDirect=/^OH[A-Z]*D[0-9]/.test(p.uid||'');
-      if(p.pending_request_submitted_at&&!p.cp_bill_submitted_at&&!isDirect)acts.push(`<a href="/cp-bill?uid=${p.uid}" class="link">CPBill</a>`);
       if(p.pending_request_submitted_at&&!p.final_submitted_at)acts.push(`<a href="/final?uid=${p.uid}" class="link">KeyHO</a>`);
       if(p.final_submitted_at)acts.push(`<a href="/api/final/pdf/${p.uid}" class="link" target="_blank">PDF</a>`);
     }
@@ -887,7 +882,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const qUid=new URLSearchParams(window.location.search).get('uid');if(qUid&&IS_ADMIN)openModal(qUid);
 });
 
-const FORM_KEYS=['schedule','visit','token-request','token-deal','ama-details','pending-request','cp-bill','final','listing','admin_p'];
+// The open forms; token-deal, pending-request, listing and cp-bill are closed (middleware/auth.js).
+const FORM_KEYS=['schedule','visit','token-request','ama-details','final','admin_p'];
 const FORM_LABELS={schedule:'Schedule',visit:'Audit','token-request':'Token Req','token-deal':'Deal Terms','ama-details':'Co-owner & Loan','pending-request':'AMA Signed',final:'Key Handover','cp-bill':'CP Bill',listing:'Listing',admin_p:'Admin Panel'};
 let allUsers=[],userSortCol='email',userSortDir='asc';
 // ══════ ADD SOCIETY (admin only) ══════
@@ -969,7 +965,7 @@ function renderUsers(){
   document.querySelectorAll('#userTbl th[data-us]').forEach(th=>{th.classList.remove('sorted-asc','sorted-desc');if(th.dataset.us===userSortCol)th.classList.add(userSortDir==='asc'?'sorted-asc':'sorted-desc')});
   const tb=document.getElementById('utb');
   tb.innerHTML=sorted.map((u,idx)=>{
-    const forms=(u.allowed_forms||[]).includes('*')?'<span class="badge ok">ALL</span>':(u.allowed_forms||[]).map(f=>`<span class="badge ok">${FORM_LABELS[f]||f}</span>`).join(' ')||'<span class="badge wait">None</span>';
+    const forms=(u.allowed_forms||[]).includes('*')?'<span class="badge ok">ALL</span>':(u.allowed_forms||[]).filter(f=>FORM_KEYS.includes(f)).map(f=>`<span class="badge ok">${FORM_LABELS[f]||f}</span>`).join(' ')||'<span class="badge wait">None</span>';
     const roles=[];
     if(u.is_admin)roles.push('<span class="badge ok">Admin</span>');
     if(u.is_top_manager)roles.push('<span class="badge" style="background:#fef3c7;color:#92400e">Top Mgr</span>');

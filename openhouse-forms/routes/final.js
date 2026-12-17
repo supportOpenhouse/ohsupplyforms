@@ -11,7 +11,7 @@ module.exports=function(pool){
         (SELECT email FROM users WHERE LOWER(name)=LOWER(p.token_requested_by) AND is_active=TRUE LIMIT 1) AS token_requested_by_email
       FROM properties p WHERE p.uid=$1`,[req.params.uid]);
       if(!rows.length)return res.status(404).json({error:'UID not found'});
-      const p=rows[0];if(!p.pending_request_submitted_at)return res.status(400).json({error:'Pending Amount Request (Form 6) must be submitted first'});
+      const p=rows[0];if(!p.pending_request_submitted_at)return res.status(400).json({error:'The Pending Amount Request has not been sent from the CRM yet'});
       res.json(p)}catch(e){res.status(500).json({error:e.message})}
   });
   router.get('/uids',async(req,res)=>{

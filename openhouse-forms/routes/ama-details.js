@@ -14,7 +14,7 @@ module.exports=function(pool){
   router.get('/prefill/:uid',async(req,res)=>{
     try{const{rows}=await pool.query('SELECT * FROM properties WHERE uid=$1',[req.params.uid]);
       if(!rows.length)return res.status(404).json({error:'UID not found'});
-      const p=rows[0];if(!p.token_deal_submitted_at)return res.status(400).json({error:'Deal Terms (Form 4) must be submitted first'});
+      const p=rows[0];if(!p.token_deal_submitted_at)return res.status(400).json({error:'Deal Terms has not been sent from the CRM yet'});
       res.json(p)}catch(e){res.status(500).json({error:e.message})}
   });
   router.get('/uids',async(req,res)=>{
