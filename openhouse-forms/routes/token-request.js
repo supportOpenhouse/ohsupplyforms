@@ -47,8 +47,8 @@ module.exports=function(pool){
       // Form 4 may have set it, and an old open page must not wipe it.
       const em=k=>String(d[k]||'').trim()||null;
       if(!isDraft&&!em('owner_email')&&!oldRow.owner_email)return res.status(400).json({error:'Owner email is required'});
-      // Co-owner KYC (Aadhaar front/back, PAN, cancelled cheque) is optional: uploaded files
-      // are saved (keep-if-null below), but a submit is never blocked for missing ones.
+      // Co-owner KYC (Aadhaar front/back, PAN, cancelled cheque) is taken on Form 5 only since
+      // 18 Dec 2026; this page no longer sends it, and keep-if-null below leaves what is stored.
 
       // The deal's model (18 Dec 2026). A page that doesn't send one (opened before this
       // deploy) keeps what is stored. Brokerage has no token and no deposits, stored as ₹0
@@ -146,8 +146,8 @@ module.exports=function(pool){
          d.to_be_released_now||null,d.incentive_visit||null,d.incentive_owner_meeting||null,d.total_cp_amount||null,d.additional_brokerage||null,
          ownerStaying,willVacate,
          em('owner_email'),em('co_owner_email'),em('third_owner_email'),em('broker_email'),
-         // Co-owner KYC (moved here from the retired Form 6). Keep-if-null, so a file
-         // added in the CRM or the Seller App is never wiped by a resubmit.
+         // Co-owner KYC: Form 5 owns it now (an old open page may still send it). Keep-if-null,
+         // so a file added on Form 5, in the CRM or the Seller App is never wiped by a resubmit.
          d.co_owner_aadhaar_front_url||null,d.co_owner_aadhaar_back_url||null,
          d.co_owner_pan_url||null,d.co_owner_cheque_url||null,reopen,
          brokerage,model,brokPct,brokGst]);
