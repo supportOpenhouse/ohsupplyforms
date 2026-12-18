@@ -217,6 +217,7 @@ const ADMIN_EDITABLE=new Set(['city','locality','society_name','unit_no','tower_
       'schedule_date','schedule_time','co_owner','co_owner_number','lead_id',
       'extra_area','bathrooms','balconies','gas_pipeline','parking','furnishing','furnishing_details',
       'total_lifts','total_floors_tower','total_flats_floor','exit_facing','video_link','visit_remarks',
+      'deal_model','seller_brokerage_pct','seller_brokerage_gst_inclusive',
       'token_requested_by','registry_status','occupancy_status','key_handover_date','owner_will_vacate',
       'guaranteed_sale_price','performance_guarantee','total_deposit','refundable_deposit',
       'initial_period','rent_payable_initial_period',

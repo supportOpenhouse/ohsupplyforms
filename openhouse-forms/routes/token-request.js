@@ -50,6 +50,23 @@ module.exports=function(pool){
       // Co-owner KYC (Aadhaar front/back, PAN, cancelled cheque) is optional: uploaded files
       // are saved (keep-if-null below), but a submit is never blocked for missing ones.
 
+      // The deal's model (18 Dec 2026). A page that doesn't send one (opened before this
+      // deploy) keeps what is stored. Brokerage has no token and no deposits, stored as ₹0
+      // the way ₹0 deals always have been, so every app reading them sees a ₹0 deal; a
+      // brokerage % (and whether it includes GST) instead; no rent in the Initial Period;
+      // no PG answer; Maintenance and Electricity on the Seller. Its cheque is taken on
+      // Form 5, so it is never written here (a resubmit must not wipe Form 5's).
+      const model=['Brokerage','Existing'].includes(d.deal_model)?d.deal_model:(oldRow.deal_model||null);
+      const brokerage=model==='Brokerage';
+      const sent=k=>Object.prototype.hasOwnProperty.call(d,k);
+      const brokPct=!brokerage?null:!sent('seller_brokerage_pct')?(oldRow.seller_brokerage_pct??null)
+        :d.seller_brokerage_pct!=null&&d.seller_brokerage_pct!==''?parseFloat(d.seller_brokerage_pct):null;
+      const brokGst=!brokerage?null:!sent('seller_brokerage_gst_inclusive')?(oldRow.seller_brokerage_gst_inclusive??null)
+        :d.seller_brokerage_gst_inclusive===true||d.seller_brokerage_gst_inclusive==='true';
+      if(!isDraft&&brokerage&&!(brokPct>0&&brokPct<=100))return res.status(400).json({error:'Enter the Brokerage %'});
+      if(brokerage)Object.assign(d,{deal_token_amount:0,total_deposit:0,performance_guarantee:0,refundable_deposit:0,
+        rent_payable_initial_period:'N/A',ama_pg_non_forfeitable:null,ama_maint_alignment:'Seller',ama_elec_alignment:'Seller'});
+
       // A REJECTED token submitted again goes back to Pending on the Supply Closure Tracker,
       // for a fresh decision (17 Dec 2026). Only while the token isn't paid; an approved one
       // stands. The rejection's remark stays in the tracker's Notes.
@@ -76,7 +93,11 @@ module.exports=function(pool){
       await pool.query(`UPDATE properties SET
         unit_no=$22,tower_no=$23,floor=$24,area_sqft=$25,demand_price=$26,
         token_requested_by=$1,deal_token_amount=$2,
-        cheque_image_url=$3,cheque_bank_name=$4,cheque_account_number=$5,cheque_ifsc=$6,
+        cheque_image_url=CASE WHEN $64::boolean THEN cheque_image_url ELSE $3 END,
+        cheque_bank_name=CASE WHEN $64::boolean THEN cheque_bank_name ELSE $4 END,
+        cheque_account_number=CASE WHEN $64::boolean THEN cheque_account_number ELSE $5 END,
+        cheque_ifsc=CASE WHEN $64::boolean THEN cheque_ifsc ELSE $6 END,
+        deal_model=COALESCE($65,deal_model),seller_brokerage_pct=$66,seller_brokerage_gst_inclusive=$67,
         registry_status=$7,occupancy_status=$8,key_handover_date=$9,
         guaranteed_sale_price=$10,performance_guarantee=$11,
         initial_period=$12,rent_payable_initial_period=$13,
@@ -128,7 +149,8 @@ module.exports=function(pool){
          // Co-owner KYC (moved here from the retired Form 6). Keep-if-null, so a file
          // added in the CRM or the Seller App is never wiped by a resubmit.
          d.co_owner_aadhaar_front_url||null,d.co_owner_aadhaar_back_url||null,
-         d.co_owner_pan_url||null,d.co_owner_cheque_url||null,reopen]);
+         d.co_owner_pan_url||null,d.co_owner_cheque_url||null,reopen,
+         brokerage,model,brokPct,brokGst]);
       res.json({success:true,uid:d.uid,draft:isDraft});
       if(reopen)logger.log(d.uid,'token_approval_reopened','token_approval',req.user?.email,req.user?.name,
         {field:'token_approval',old:'not_approved',new:'',why:'Form 3 resubmitted',rejected_by:oldRow.token_approval_by,rejected_at:oldRow.token_approval_at}).catch(()=>{});
@@ -217,7 +239,8 @@ module.exports=function(pool){
       // A ZERO token has no cheque by design (the form clears those fields), so
       // it is exempt.
       const tokenAmt=parseFloat(String(p.deal_token_amount??'').replace(/,/g,''));
-      const zeroToken=Number.isFinite(tokenAmt)&&tokenAmt===0;
+      // A Brokerage-model deal is always ₹0 and its cheque comes on Form 5.
+      const zeroToken=(Number.isFinite(tokenAmt)&&tokenAmt===0)||p.deal_model==='Brokerage';
       if(!zeroToken&&!String(p.cheque_image_url||'').trim()){
         return res.status(400).json({error:'Upload the cancelled cheque before sending this email.'});
       }

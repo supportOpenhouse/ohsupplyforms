@@ -44,6 +44,11 @@ function generateReceiptHTML(p, mode='deal', baseUrl=''){
   const neftDate=p.deal_transfer_date;
   const hdDate=p.key_handover_date?fmtDate(p.key_handover_date):'';
   const showRefundable = p.refundable_deposit && Number(p.refundable_deposit) !== 0;
+  // Brokerage model (Form 3, 18 Dec 2026): no token and no deposits, a brokerage % of the
+  // GSP instead. The CRM's Deal Terms PDF (TMD backend/app/dealterms.py) draws the same.
+  const brokerage = p.deal_model === 'Brokerage';
+  const brokPct = p.seller_brokerage_pct != null && p.seller_brokerage_pct !== '' ? String(parseFloat(p.seller_brokerage_pct)) : null;
+  const brokGstNote = brokPct ? (p.seller_brokerage_gst_inclusive === true ? `GST is included in ${brokPct}%` : `GST will be charged on ${brokPct}%`) : '';
 
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -130,11 +135,13 @@ function generateReceiptHTML(p, mode='deal', baseUrl=''){
     ${p.guaranteed_sale_price?`<div class="price-block"><div class="price-label">Guaranteed Sale Price</div><div class="price-val">${fmtLakhs(p.guaranteed_sale_price)}</div></div>`:''}
   </div>
 
-  <div class="deposit-grid ${showRefundable ? 'cols-3' : 'cols-2'}">
+  ${brokerage ? `<div class="deposit-grid" style="grid-template-columns:1fr">
+    <div class="deposit-card"><div class="d-label">Brokerage</div><div class="d-val">${brokPct ? brokPct + '%' : '—'}</div>${brokGstNote ? `<div style="font-size:10px;color:var(--muted);margin-top:2px">${brokGstNote}</div>` : ''}</div>
+  </div>` : `<div class="deposit-grid ${showRefundable ? 'cols-3' : 'cols-2'}">
     <div class="deposit-card"><div class="d-label">Total Deposit (₹)</div><div class="d-val">${fmtCurrency(p.total_deposit)}</div></div>
     <div class="deposit-card"><div class="d-label">Performance Guarantee (₹)</div><div class="d-val">${fmtCurrency(p.performance_guarantee)}</div></div>
     ${showRefundable ? `<div class="deposit-card"><div class="d-label">Refundable Deposit (₹)</div><div class="d-val">${fmtCurrency(p.refundable_deposit)}</div></div>` : ''}
-  </div>
+  </div>`}
 
   <div class="section-label">Seller Details</div>
   <div class="field-grid col2">
@@ -160,7 +167,7 @@ function generateReceiptHTML(p, mode='deal', baseUrl=''){
   ${hdDate?`<div class="field-grid col2" style="margin-top:4px"><div class="field"><div class="f-label">Key Handover Date</div><div class="f-value">${hdDate}</div></div><div class="field"></div></div>`:''}
   <div class="section-label">Deal Terms</div>
   <div class="field-grid col2">
-    <div class="field"><div class="f-label">Token Amount</div><div class="f-value">${fmtAmt(p.deal_token_amount)}</div></div>
+    ${brokerage ? `<div class="field"><div class="f-label">Model</div><div class="f-value">Brokerage</div></div>` : `<div class="field"><div class="f-label">Token Amount</div><div class="f-value">${fmtAmt(p.deal_token_amount)}</div></div>`}
     <div class="field"><div class="f-label">Guaranteed Sale Price</div><div class="f-value">${p.guaranteed_sale_price?fmtLakhs(p.guaranteed_sale_price):'—'}</div></div>
   </div>
   ${(p.initial_period||p.grace_period)?`<div class="field-grid col2" style="margin-top:4px">
@@ -203,9 +210,9 @@ function generateReceiptHTML(p, mode='deal', baseUrl=''){
       <div class="section-label">Terms &amp; Conditions</div>
       <div class="terms-wrap"><h4>Please read carefully</h4>
         <ul class="terms-list">
-          <li>Should any discrepancies or unavailability of required documents arise during the document verification process, Openhouse reserves the right to withhold execution of the agreement. In such an event, the advance token paid will be refunded to Openhouse in full.</li>
+          ${brokerage ? `<li>Should any discrepancies or unavailability of required documents arise during the document verification process, Openhouse reserves the right to withhold execution of the agreement.</li>` : `<li>Should any discrepancies or unavailability of required documents arise during the document verification process, Openhouse reserves the right to withhold execution of the agreement. In such an event, the advance token paid will be refunded to Openhouse in full.</li>`}
           <li>All charges related to the Society NOC shall be the sole responsibility of the seller and must be settled at the time of ownership transfer.</li>
-          <li>If the owner decides to cancel the deal after receipt of token, the owner needs to refund the token in the company’s bank account within 03 (three) calendar days, failing which there will be a penalty charged ₹1000 per day of delay beyond 03 days from the date of intimation of such cancellation.</li>
+          ${brokerage ? '' : `<li>If the owner decides to cancel the deal after receipt of token, the owner needs to refund the token in the company’s bank account within 03 (three) calendar days, failing which there will be a penalty charged ₹1000 per day of delay beyond 03 days from the date of intimation of such cancellation.</li>`}
           <li>To facilitate maximum visits to your property, Openhouse will install a smart lock on your property for digital access at no cost to you.</li>
           <li>Openhouse is committed to facilitating a seamless, transparent, and mutually beneficial transaction.</li>        
           </ul>

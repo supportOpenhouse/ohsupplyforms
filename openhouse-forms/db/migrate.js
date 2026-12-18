@@ -223,6 +223,12 @@ DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='properties' AND column_name='cp_bill_email_sent') THEN ALTER TABLE properties ADD COLUMN cp_bill_email_sent BOOLEAN DEFAULT FALSE; END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='properties' AND column_name='final_email_sent') THEN ALTER TABLE properties ADD COLUMN final_email_sent BOOLEAN DEFAULT FALSE; END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='properties' AND column_name='owner_will_vacate') THEN ALTER TABLE properties ADD COLUMN owner_will_vacate TEXT; END IF;
+  -- The deal's model (Form 3, 18 Dec 2026): 'Brokerage' or 'Existing' (NULL = Existing, every unit before
+  -- it), and the Brokerage model's % of the GSP and whether that % includes GST. The CRM ensures the same
+  -- columns with the same types (properties.ensure_source_columns), so either app can deploy first.
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='properties' AND column_name='deal_model') THEN ALTER TABLE properties ADD COLUMN deal_model TEXT; END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='properties' AND column_name='seller_brokerage_pct') THEN ALTER TABLE properties ADD COLUMN seller_brokerage_pct NUMERIC; END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='properties' AND column_name='seller_brokerage_gst_inclusive') THEN ALTER TABLE properties ADD COLUMN seller_brokerage_gst_inclusive BOOLEAN; END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='properties' AND column_name='gcal_event_id') THEN ALTER TABLE properties ADD COLUMN gcal_event_id TEXT; END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='properties' AND column_name='gcal_creator_id') THEN ALTER TABLE properties ADD COLUMN gcal_creator_id INTEGER; END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='properties' AND column_name='visit_date_history') THEN ALTER TABLE properties ADD COLUMN visit_date_history JSONB; END IF;

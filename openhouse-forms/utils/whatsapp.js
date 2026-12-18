@@ -211,7 +211,9 @@ function notifyVisitCompleted(property, actor) {
 function notifyTokenRequest(property, actor) {
   const p = property;
   const amt = p.deal_token_amount!=null&&p.deal_token_amount!=='' ? '₹' + Number(p.deal_token_amount).toLocaleString('en-IN') : '-';
-  const bodyValues = [p.uid||'-',amt,p.society_name||'-',p.tower_no||'-',p.unit_no||'-',p.token_requested_by||'-',p.owner_broker_name||'-'];
+  // A Brokerage-model deal has no token (Form 3 stores ₹0): say so rather than "₹0".
+  const amtText = p.deal_model === 'Brokerage' ? '₹0 (Brokerage model)' : amt;
+  const bodyValues = [p.uid||'-',amtText,p.society_name||'-',p.tower_no||'-',p.unit_no||'-',p.token_requested_by||'-',p.owner_broker_name||'-'];
   return getRecipients(p, [p.assigned_by, p.token_requested_by, 'Saurabh']).then(r => {
     console.log(`WA: token_request | UID: ${p.uid} | To: ${r.join(', ')}`);
     return sendAndLog(p.uid, 'token_request_o8', 'token_request', bodyValues, r, actor);
