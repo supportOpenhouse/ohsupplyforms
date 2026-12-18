@@ -63,12 +63,9 @@
     <!-- The deal's model (18 Dec 2026). Brokerage: no token (₹0 is stored), no deposits
          (₹0 stored), a brokerage % instead, and the cancelled cheque is taken on Form 5.
          Existing: everything as before. A unit saved before the choice existed reads as
-         Existing (see loadData). Requested By lives here so it stays with either model. -->
+         Existing (see loadData). -->
     <div class="card" id="modelCard"><div class="card-t">Model</div>
-      <div class="r2">
-        <div class="fg"><label>Model <span class="req">*</span></label><select name="deal_model" id="selModel" required><option value="Brokerage">Brokerage</option><option value="Existing">Existing</option></select><div class="err-msg">Required</div></div>
-        <div class="fg"><label>Requested By <span class="req">*</span></label><select name="token_requested_by" id="selReqBy" required><option value="">Select...</option></select><div class="err-msg">Required</div></div>
-      </div>
+      <div class="fg"><label>Model <span class="req">*</span></label><select name="deal_model" id="selModel" required><option value="Brokerage">Brokerage</option><option value="Existing">Existing</option></select><div class="err-msg">Required</div></div>
     </div>
 
     <div style="text-align:center;margin-bottom:14px">
@@ -83,8 +80,10 @@
       <div class="preview-card"><div class="pc-t">Photos & Media</div><div id="hcPhotos"></div></div>
     </div>
 
+    <!-- Brokerage model: only Requested By; the Token Amount is hidden and stored as ₹0. -->
     <div class="card" id="tokenCard"><div class="card-t">Token Request</div>
-      <div class="fg"><label>Token Amount (₹) <span class="req">*</span></label><input type="text" inputmode="numeric" name="deal_token_amount" id="tokenAmt" oninput="this.value=this.value.replace(/\D/g,'')" required><div class="err-msg">Required</div></div></div>
+      <div class="fg"><label>Requested By <span class="req">*</span></label><select name="token_requested_by" id="selReqBy" required><option value="">Select...</option></select><div class="err-msg">Required</div></div>
+      <div class="fg" id="tokenAmtFg"><label>Token Amount (₹) <span class="req">*</span></label><input type="text" inputmode="numeric" name="deal_token_amount" id="tokenAmt" oninput="this.value=this.value.replace(/\D/g,'')" required><div class="err-msg">Required</div></div></div>
 
     <div class="card" id="chequeCard" style="border-left:3px solid var(--ac2)"><div class="card-t">Cheque Details</div>
       <div class="fg"><label>Cancelled Cheque</label>
@@ -424,7 +423,7 @@ function brokHint(){
 // field carries is switched off, since validateForm checks hidden fields too.
 function applyModel(){
   const b=isBrokerage(),show=(id,on)=>{const el=document.getElementById(id);if(el)el.style.display=on?'':'none'};
-  show('tokenCard',!b);document.getElementById('tokenAmt').required=!b;
+  show('tokenAmtFg',!b);document.getElementById('tokenAmt').required=!b;
   show('brokWrap',b);document.getElementById('brokPct').required=b;
   show('depositWrap',!b);
   ['totalDeposit','pgAmt','refundableDeposit'].forEach(id=>{document.getElementById(id).required=!b});
