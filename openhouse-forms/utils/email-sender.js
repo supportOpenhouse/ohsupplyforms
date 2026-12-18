@@ -114,6 +114,9 @@ const TEST_OVERRIDES = {
     cp_bill:          { to: 'ashish@openhouse.in', cc: null },
   }
 };
+// OHGD1818 (DLF The Camellias, TEST-1418): the Brokerage-model test unit (18 Dec 2026).
+// Same testers as OHGC1001. The CRM routes every one of its mails to testers too.
+TEST_OVERRIDES['OHGD1818'] = TEST_OVERRIDES['OHGC1001'];
 function testOverride(uid, emailType, to, cc, fromEmail) {
   const cfg = TEST_OVERRIDES[uid]?.[emailType];
   if (cfg) {
