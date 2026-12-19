@@ -54,7 +54,7 @@ module.exports=function(pool){
       // deploy) keeps what is stored. Brokerage has no token and no deposits, stored as ₹0
       // the way ₹0 deals always have been, so every app reading them sees a ₹0 deal; a
       // brokerage % (and whether it includes GST) instead; no rent in the Initial Period;
-      // no PG answer; Maintenance and Electricity on the Seller. Its cheque is taken on
+      // no PG answer; Maintenance and Electricity as chosen (Seller or OH). Its cheque is taken on
       // Form 5, so it is never written here (a resubmit must not wipe Form 5's).
       const model=['Brokerage','Existing'].includes(d.deal_model)?d.deal_model:(oldRow.deal_model||null);
       const brokerage=model==='Brokerage';
@@ -65,7 +65,7 @@ module.exports=function(pool){
         :d.seller_brokerage_gst_inclusive===true||d.seller_brokerage_gst_inclusive==='true';
       if(!isDraft&&brokerage&&!(brokPct>0&&brokPct<=100))return res.status(400).json({error:'Enter the Brokerage %'});
       if(brokerage)Object.assign(d,{deal_token_amount:0,total_deposit:0,performance_guarantee:0,refundable_deposit:0,
-        rent_payable_initial_period:'N/A',ama_pg_non_forfeitable:null,ama_maint_alignment:'Seller',ama_elec_alignment:'Seller'});
+        rent_payable_initial_period:'N/A',ama_pg_non_forfeitable:null});
 
       // A REJECTED token submitted again goes back to Pending on the Supply Closure Tracker,
       // for a fresh decision (17 Dec 2026). Only while the token isn't paid; an approved one

@@ -387,9 +387,10 @@ function applyModel(){
   // Grace Period and its rent: optional.
   document.getElementById('gpDays').required=!b;show('gpReq',!b);
   document.getElementById('rgp').required=!b&&!document.getElementById('rgp_na').checked;show('rgpReq',!b);
-  // No Performance Guarantee; Maintenance and Electricity are the seller's.
+  // No Performance Guarantee. Maintenance and Electricity start at Seller on a Brokerage
+  // deal, and either can be set to OH (19 Dec 2026).
   show('pgfWrap',!b);
-  ['maintAlign','elecAlign'].forEach(id=>{const s=document.getElementById(id);if(b)s.value='Seller';s.disabled=b});
+  ['maintAlign','elecAlign'].forEach(id=>{const s=document.getElementById(id);s.disabled=false;if(b&&!s.value)s.value='Seller'});
   document.querySelectorAll('#tokenForm .fg.invalid').forEach(f=>{if(f.offsetParent===null)f.classList.remove('invalid')});
   applyChequeVisibility();brokHint();
 }
@@ -659,7 +660,7 @@ function collectBody(){const fd=new FormData(document.getElementById('tokenForm'
   body.ama_elec_alignment=document.getElementById('elecAlign').value||null;
   // Model. Brokerage stores ₹0 for the token and every deposit (the way ₹0 deals have
   // always been stored, so every app that reads them treats these the same), no rent in
-  // the Initial Period, no PG answer, and Seller for Maintenance and Electricity. Its cheque
+  // the Initial Period and no PG answer (Maintenance and Electricity as chosen). Its cheque
   // isn't sent at all: Form 5 owns it and the server keeps what is stored. The server
   // applies the same rules.
   body.deal_model=document.getElementById('selModel').value||'Existing';
@@ -669,7 +670,6 @@ function collectBody(){const fd=new FormData(document.getElementById('tokenForm'
     body.seller_brokerage_gst_inclusive=document.getElementById('brokGst').checked;
     body.deal_token_amount='0';body.total_deposit=0;body.performance_guarantee=0;body.refundable_deposit=0;
     body.rent_payable_initial_period='N/A';body.ama_pg_non_forfeitable=null;
-    body.ama_maint_alignment='Seller';body.ama_elec_alignment='Seller';
     for(const k of['cheque_image_url','cheque_account_number','cheque_bank_name','cheque_ifsc'])delete body[k];
   }else{body.seller_brokerage_pct=null;body.seller_brokerage_gst_inclusive=null}
   return body}
