@@ -211,7 +211,9 @@ function notifyVisitCompleted(property, actor) {
 function notifyTokenRequest(property, actor) {
   const p = property;
   const amt = p.deal_token_amount!=null&&p.deal_token_amount!=='' ? '₹' + Number(p.deal_token_amount).toLocaleString('en-IN') : '-';
-  const bodyValues = [p.uid||'-',amt,p.society_name||'-',p.tower_no||'-',p.unit_no||'-',p.token_requested_by||'-',p.owner_broker_name||'-'];
+  // A Brokerage-model deal has no token (Form 3 stores ₹0): say so rather than "₹0".
+  const amtText = p.deal_model === 'Brokerage' ? '₹0 (Brokerage model)' : amt;
+  const bodyValues = [p.uid||'-',amtText,p.society_name||'-',p.tower_no||'-',p.unit_no||'-',p.token_requested_by||'-',p.owner_broker_name||'-'];
   return getRecipients(p, [p.assigned_by, p.token_requested_by, 'Saurabh']).then(r => {
     console.log(`WA: token_request | UID: ${p.uid} | To: ${r.join(', ')}`);
     return sendAndLog(p.uid, 'token_request_o8', 'token_request', bodyValues, r, actor);
@@ -239,32 +241,6 @@ function notifyVisitCancelled(property, cancelledBy, actor) {
 // Devishaa Patni — receives the same AMA WhatsApps as Akash Teotia (added by number so
 // it works whether or not she's set up as a user). Added 24 Jun 2026.
 const DEVISHAA = { name: 'Devishaa Patni', phone: '9217997423' };
-
-async function notifyAMASubmitted(property, submitterName, actor) {
-  const p = property;
-  let dateStr = '-';
-  if(p.deal_transfer_date){const dt=new Date(p.deal_transfer_date);dateStr=`${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()}`}
-  const towerUnit = [p.tower_no, p.unit_no].filter(Boolean).join(' - ') || '-';
-  const bdManager = p.assigned_by || '-';
-  const bdPhone = await getPhone(bdManager) || '-';
-  const bodyValues = [p.uid||'-', dateStr, p.society_name||'-', towerUnit, bdManager, bdPhone];
-  // Fixed recipients: Saurabh, Akash Teotia + top managers + BD manager + submitter
-  const topMgrs = await getTopManagers();
-  const recipients = [...new Set(['Saurabh', 'Akash Teotia', 'Priyanshi Bajpai', ...topMgrs])];
-  if(bdManager && bdManager!=='-') recipients.push(bdManager);
-  if(submitterName && submitterName!=='-') recipients.push(submitterName);
-  console.log(`WA: ama_notification | UID: ${p.uid} | To: ${recipients.join(', ')}, ${DEVISHAA.name}`);
-  const waLogId = await logger.logWhatsApp(p.uid,'ama_notification',recipients,actor?.email,actor?.name);
-  const waCtx = { uid: p.uid, logId: waLogId };
-  const results = await broadcastTemplate('ama_notification', bodyValues, recipients, waCtx);
-  // Devishaa Patni — guaranteed by number (alongside Akash Teotia), dedup-guarded
-  if(!results.some(r=>r.phone===DEVISHAA.phone)){
-    const ok = await sendInterakt(DEVISHAA.phone, 'ama_notification', bodyValues, waCtx);
-    results.push({name:DEVISHAA.name, phone:DEVISHAA.phone, ok});
-  }
-  logger.updateWhatsAppResults(waLogId, results).catch(()=>{});
-  return results;
-}
 
 // Deal Terms shared to owner — triggered on Form 4 email send
 // Recipients: Top Managers, Submitter, Saurabh
@@ -365,6 +341,6 @@ module.exports = {
   init, getPhone, getTopManagers, getMidManagers,
   sendInterakt, broadcastTemplate, getRecipients,
   notifyVisitScheduled, notifyVisitCompleted, notifyTokenRequest,
-  notifyVisitReassigned, notifyVisitCancelled, notifyAMASubmitted,
+  notifyVisitReassigned, notifyVisitCancelled,
   notifyDealTermsShared, notifyAMASigned, notifyKeyHandover
 };

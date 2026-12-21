@@ -439,12 +439,7 @@ function render(){let d=[...allData];const q=document.getElementById('fQ').value
     if(!dead&&!refunded){
       if(!p.visit_submitted_at)acts.push(`<a href="/visit?uid=${p.uid}" class="link">Visit</a>`);
       if(p.visit_submitted_at&&!p.token_submitted_at)acts.push(`<a href="/token-request?uid=${p.uid}" class="link">Token</a>`);
-      if((p.token_submitted_at||p.token_is_draft)&&!p.token_deal_submitted_at)acts.push(`<a href="/token-deal?uid=${p.uid}" class="link">Deal</a>`);
-      if(p.token_deal_submitted_at&&!p.ama_submitted_at)acts.push(`<a href="/ama-details?uid=${p.uid}" class="link">AMA</a>`);
-      if(p.ama_submitted_at&&!p.pending_request_submitted_at)acts.push(`<a href="/pending-request?uid=${p.uid}" class="link">AMASigned</a>`);
-      if(p.pending_request_submitted_at&&!p.listing_submitted_at)acts.push(`<a href="/listing?uid=${p.uid}" class="link">List</a>`);
-      const isDirect=/^OH[A-Z]*D[0-9]/.test(p.uid||'');
-      if(p.pending_request_submitted_at&&!p.cp_bill_submitted_at&&!isDirect)acts.push(`<a href="/cp-bill?uid=${p.uid}" class="link">CPBill</a>`);
+      if(p.token_deal_submitted_at&&!p.pending_request_submitted_at)acts.push(`<a href="/ama-details?uid=${p.uid}" class="link" title="Co-owner & Loan Details">CoOwner/Loan</a>`);
       if(p.pending_request_submitted_at&&!p.final_submitted_at)acts.push(`<a href="/final?uid=${p.uid}" class="link">KeyHO</a>`);
       if(p.final_submitted_at)acts.push(`<a href="/api/final/pdf/${p.uid}" class="link" target="_blank">PDF</a>`);
     }
@@ -696,6 +691,7 @@ function buildModal(p){
   </div></div>`;
 
   html+=`<div class="prev-section"><div class="prev-section-t">Token Request (Form 3)</div><div class="prev-grid">
+    ${efSel('Model','deal_model',p.deal_model,['Brokerage','Existing'])}${ef('Brokerage %','seller_brokerage_pct',p.seller_brokerage_pct,'number')}${efSel('Brokerage incl. GST','seller_brokerage_gst_inclusive',p.seller_brokerage_gst_inclusive==null?'':String(p.seller_brokerage_gst_inclusive),['true','false'])}
     ${ef('Requested By','token_requested_by',p.token_requested_by)}${ef('Token Amount (₹)','deal_token_amount',p.deal_token_amount,'number')}${pvLink('Cheque Image',p.cheque_image_url)}
     ${efSel('Cheque Bank','cheque_bank_name',p.cheque_bank_name,FORM_OPTS.banks)}${ef('Cheque A/C','cheque_account_number',p.cheque_account_number)}${ef('Cheque IFSC','cheque_ifsc',p.cheque_ifsc)}
     ${efSel('Registry','registry_status',p.registry_status,['Registered','Unregistered','Under Process'])}${efSel('Occupancy','occupancy_status',p.occupancy_status,['Vacant','Tenant','Owner Staying'])}${ef('Tentative Key Handover','key_handover_date',p.key_handover_date,'date')}
@@ -715,7 +711,7 @@ function buildModal(p){
     ${efRO('Submitted',fmtDtFull(p.token_deal_submitted_at))}${efLock('token_deal_email_sent',p.token_deal_email_sent)}
   </div></div>`;
 
-  html+=`<div class="prev-section"><div class="prev-section-t">AMA Details (Form 5)</div><div class="prev-grid">
+  html+=`<div class="prev-section"><div class="prev-section-t">AMA, Co-owner &amp; Loan Details (Form 5)</div><div class="prev-grid">
     ${ef('Loan Applicant','loan_applicant_name',p.loan_applicant_name)}${ef('Loan Co-applicant','loan_co_applicant_name',p.loan_co_applicant_name)}${efSel('Loan Bank','bank_name_loan',p.bank_name_loan,FORM_OPTS.banks)}
     ${ef('Loan A/C','loan_account_number',p.loan_account_number)}${ef('Outstanding (₹)','outstanding_loan',p.outstanding_loan,'number')}${efSel('Willing to Pay','loan_pay_willingness',p.loan_pay_willingness,FORM_OPTS.yesNo)}
     ${efSel('PG Non Forfeitable','ama_pg_non_forfeitable',p.ama_pg_non_forfeitable,FORM_OPTS.yesNo)}
@@ -726,7 +722,7 @@ function buildModal(p){
     ${efSel('Docs Verification Mode','docs_verification_mode',p.docs_verification_mode,['Physically','Video Call'])}
     ${pvLink('Sanction Letter',p.ama_sanction_url)}${pvLink('Statement of Accounts',p.ama_soa_url)}${pvLink('LOD',p.ama_lod_url)}
     <div class="prev-item full"><div class="pi-label">Property Documents</div><div class="pi-value${propDocsHtml==='—'?' empty':''}"><div style="white-space:normal;line-height:1.6">${propDocsHtml}</div></div></div>
-    ${efRO('Submitted',fmtDtFull(p.ama_submitted_at))}
+    ${efRO('AMA Req (set by the CRM)',fmtDtFull(p.ama_submitted_at))}
   </div></div>`;
 
   html+=`<div class="prev-section"><div class="prev-section-t">AMA Ack & Pending Amount (Form 6)</div><div class="prev-grid">
@@ -887,8 +883,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const qUid=new URLSearchParams(window.location.search).get('uid');if(qUid&&IS_ADMIN)openModal(qUid);
 });
 
-const FORM_KEYS=['schedule','visit','token-request','token-deal','ama-details','pending-request','cp-bill','final','listing','admin_p'];
-const FORM_LABELS={schedule:'Schedule',visit:'Audit','token-request':'Token Req','token-deal':'Deal Terms','ama-details':'AMA Req','pending-request':'AMA Signed',final:'Key Handover','cp-bill':'CP Bill',listing:'Listing',admin_p:'Admin Panel'};
+// The open forms; token-deal, pending-request, listing and cp-bill are closed (middleware/auth.js).
+const FORM_KEYS=['schedule','visit','token-request','ama-details','final','admin_p'];
+const FORM_LABELS={schedule:'Schedule',visit:'Audit','token-request':'Token Req','token-deal':'Deal Terms','ama-details':'Co-owner & Loan','pending-request':'AMA Signed',final:'Key Handover','cp-bill':'CP Bill',listing:'Listing',admin_p:'Admin Panel'};
 let allUsers=[],userSortCol='email',userSortDir='asc';
 // ══════ ADD SOCIETY (admin only) ══════
 // Micro market mirrors locality while the tickbox is on; unticking frees the field.
@@ -969,7 +966,7 @@ function renderUsers(){
   document.querySelectorAll('#userTbl th[data-us]').forEach(th=>{th.classList.remove('sorted-asc','sorted-desc');if(th.dataset.us===userSortCol)th.classList.add(userSortDir==='asc'?'sorted-asc':'sorted-desc')});
   const tb=document.getElementById('utb');
   tb.innerHTML=sorted.map((u,idx)=>{
-    const forms=(u.allowed_forms||[]).includes('*')?'<span class="badge ok">ALL</span>':(u.allowed_forms||[]).map(f=>`<span class="badge ok">${FORM_LABELS[f]||f}</span>`).join(' ')||'<span class="badge wait">None</span>';
+    const forms=(u.allowed_forms||[]).includes('*')?'<span class="badge ok">ALL</span>':(u.allowed_forms||[]).filter(f=>FORM_KEYS.includes(f)).map(f=>`<span class="badge ok">${FORM_LABELS[f]||f}</span>`).join(' ')||'<span class="badge wait">None</span>';
     const roles=[];
     if(u.is_admin)roles.push('<span class="badge ok">Admin</span>');
     if(u.is_top_manager)roles.push('<span class="badge" style="background:#fef3c7;color:#92400e">Top Mgr</span>');

@@ -60,6 +60,14 @@
       <div class="fg"><label>Assigned By</label><input type="text" id="d_ab" class="pre" readonly></div>
     </div>
 
+    <!-- The deal's model (18 Dec 2026). Brokerage: no token (₹0 is stored), no deposits
+         (₹0 stored), a brokerage % instead, and the cancelled cheque is taken on Form 5.
+         Existing: everything as before. A unit saved before the choice existed reads as
+         Existing (see loadData). -->
+    <div class="card" id="modelCard"><div class="card-t">Model</div>
+      <div class="fg"><label>Model <span class="req">*</span></label><select name="deal_model" id="selModel" required><option value="Brokerage">Brokerage</option><option value="Existing">Existing</option></select><div class="err-msg">Required</div></div>
+    </div>
+
     <div style="text-align:center;margin-bottom:14px">
       <button type="button" class="btn btn-out btn-sm" id="historyBtn" style="width:100%">Show Schedule & Visit Details ▼</button>
     </div>
@@ -72,9 +80,10 @@
       <div class="preview-card"><div class="pc-t">Photos & Media</div><div id="hcPhotos"></div></div>
     </div>
 
-    <div class="card"><div class="card-t">Token Request</div>
+    <!-- Brokerage model: only Requested By; the Token Amount is hidden and stored as ₹0. -->
+    <div class="card" id="tokenCard"><div class="card-t">Token Request</div>
       <div class="fg"><label>Requested By <span class="req">*</span></label><select name="token_requested_by" id="selReqBy" required><option value="">Select...</option></select><div class="err-msg">Required</div></div>
-      <div class="fg"><label>Token Amount (₹) <span class="req">*</span></label><input type="text" inputmode="numeric" name="deal_token_amount" id="tokenAmt" oninput="this.value=this.value.replace(/\D/g,'')" required><div class="err-msg">Required</div></div></div>
+      <div class="fg" id="tokenAmtFg"><label>Token Amount (₹) <span class="req">*</span></label><input type="text" inputmode="numeric" name="deal_token_amount" id="tokenAmt" oninput="this.value=this.value.replace(/\D/g,'')" required><div class="err-msg">Required</div></div></div>
 
     <div class="card" id="chequeCard" style="border-left:3px solid var(--ac2)"><div class="card-t">Cheque Details</div>
       <div class="fg"><label>Cancelled Cheque</label>
@@ -99,6 +108,20 @@
       <div class="fg" id="vacateWrap" style="display:none"><label>Will the owner vacate the property? <span class="req">*</span></label><select name="owner_will_vacate" id="ownerVacate"><option value="">Select...</option><option>Yes</option><option>No</option></select><div class="err-msg">Required</div></div>
       <div class="fg"><label>Guaranteed Sale Price (in Lakhs) <span class="req">*</span></label><input type="text" name="guaranteed_sale_price" id="gsp" inputmode="decimal" required><div class="err-msg">Required</div>
         <div style="font-size:9px;color:var(--tx3);margin-top:2px" id="gspHint"></div></div>
+      <!-- Brokerage model: one % (of the GSP) in place of the deposits, and whether it
+           includes GST. -->
+      <div class="fg" id="brokWrap" style="display:none"><label>Brokerage <span class="req">*</span></label>
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="position:relative;flex:0 0 150px">
+            <input type="text" name="seller_brokerage_pct" id="brokPct" inputmode="decimal" placeholder="%" oninput="this.value=this.value.replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1');brokHint()" style="padding-right:26px">
+            <span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--tx3);font-size:13px;font-weight:600;pointer-events:none">%</span>
+          </div>
+          <label class="na-toggle" style="display:flex;align-items:center;font-size:12px;gap:6px;margin:0;text-transform:none;letter-spacing:0;font-weight:500"><input type="checkbox" id="brokGst" onchange="brokHint()"><span>Inclusive of GST</span></label>
+        </div>
+        <div class="err-msg">Required</div>
+        <div id="brokHintTxt" style="font-size:10px;color:var(--tx3);margin-top:3px"></div>
+      </div>
+      <div id="depositWrap">
       <div class="r3">
         <div class="fg"><label>Total Deposit (%) <span class="req">*</span></label><input type="text" id="tdPct" inputmode="decimal" placeholder="%"></div>
         <div class="fg"><label>PG - Forfeitable (%) <span class="req">*</span></label><input type="text" id="pgPct" inputmode="decimal" placeholder="%"></div>
@@ -110,25 +133,28 @@
         <div class="fg"><label>Refundable Deposit (₹) <span class="req">*</span></label><input type="text" name="refundable_deposit" id="refundableDeposit" inputmode="numeric" oninput="this.value=this.value.replace(/\D/g,'')" required><div class="err-msg">Required</div></div>
       </div>
       <div style="font-size:9px;color:var(--tx3);margin-top:-6px;margin-bottom:6px" id="depositCalcHint"></div>
+      </div>
       <hr class="div">
+      <!-- Brokerage model: the Initial Period has no rent (stored N/A), and the Grace Period
+           and its rent are both optional. -->
       <div class="arrow-row"><div class="fg"><label>Initial Period (in days) <span class="req">*</span></label><input type="number" name="initial_period" required><div class="err-msg">Required</div></div>
+        <div class="arrow-sym" id="ripArrow">→</div>
+        <div class="fg" id="ripFg"><label>Rent Payable (in ₹) <span class="req">*</span></label><input type="text" inputmode="numeric" name="rent_payable_initial_period" id="rip" oninput="this.value=this.value.replace(/\D/g,'')" required><div class="err-msg">Required</div></div></div>
+      <label class="na-toggle" id="ripNaLbl" style="margin-bottom:10px"><input type="checkbox" id="rip_na" onchange="toggleNA('rip','No rent');document.getElementById('rip').required=!this.checked&&!isBrokerage()"><span>No rent payable during initial period</span></label>
+      <div class="arrow-row"><div class="fg"><label>Grace Period (in days) <span class="req" id="gpReq">*</span></label><input type="number" name="grace_period" id="gpDays" required><div class="err-msg">Required</div></div>
         <div class="arrow-sym">→</div>
-        <div class="fg"><label>Rent Payable (in ₹) <span class="req">*</span></label><input type="text" inputmode="numeric" name="rent_payable_initial_period" id="rip" oninput="this.value=this.value.replace(/\D/g,'')" required><div class="err-msg">Required</div></div></div>
-      <label class="na-toggle" style="margin-bottom:10px"><input type="checkbox" id="rip_na" onchange="toggleNA('rip','No rent');document.getElementById('rip').required=!this.checked"><span>No rent payable during initial period</span></label>
-      <div class="arrow-row"><div class="fg"><label>Grace Period (in days) <span class="req">*</span></label><input type="number" name="grace_period" required><div class="err-msg">Required</div></div>
-        <div class="arrow-sym">→</div>
-        <div class="fg"><label>Rent Payable (in ₹) <span class="req">*</span></label><input type="text" inputmode="numeric" name="rent_payable_grace_period" id="rgp" oninput="this.value=this.value.replace(/\D/g,'')" required><div class="err-msg">Required</div></div></div>
-      <label class="na-toggle"><input type="checkbox" id="rgp_na" onchange="toggleNA('rgp','No rent');document.getElementById('rgp').required=!this.checked"><span>No rent payable during grace period</span></label></div>
+        <div class="fg"><label>Rent Payable (in ₹) <span class="req" id="rgpReq">*</span></label><input type="text" inputmode="numeric" name="rent_payable_grace_period" id="rgp" oninput="this.value=this.value.replace(/\D/g,'')" required><div class="err-msg">Required</div></div></div>
+      <label class="na-toggle"><input type="checkbox" id="rgp_na" onchange="toggleNA('rgp','No rent');document.getElementById('rgp').required=!this.checked&&!isBrokerage()"><span>No rent payable during grace period</span></label></div>
 
     <div class="card"><div class="card-t">Loan</div>
       <div class="fg"><label>Any Loan? <span class="req">*</span></label>
         <div class="radios"><label><input type="radio" name="has_loan" value="Yes" id="loanYes"><span>Yes</span></label><label><input type="radio" name="has_loan" value="No" id="loanNo"><span>No</span></label></div>
-        <div style="font-size:10px;color:var(--tx3);margin-top:4px">Loan details will be collected in the AMA Details form.</div>
+        <div style="font-size:10px;color:var(--tx3);margin-top:4px">Loan details will be collected in Co-owner &amp; Loan Details (Form 5).</div>
       </div>
     </div>
 
     <div class="card"><div class="card-t">Deal Summary</div>
-      <div class="fg"><label>Performance Guarantee Forfeitable <span class="req">*</span></label>
+      <div class="fg" id="pgfWrap"><label>Performance Guarantee Forfeitable <span class="req">*</span></label>
         <div class="radios"><label><input type="radio" name="ama_pg_non_forfeitable" value="Yes"><span>Yes</span></label><label><input type="radio" name="ama_pg_non_forfeitable" value="No"><span>No</span></label></div></div>
       <div class="fg"><label>Payment Structure <span class="req">*</span></label>
         <div class="radios"><label><input type="radio" name="ama_payment_structure" value="Flexible" onchange="togglePaymentStructure()"><span>Flexible</span></label><label><input type="radio" name="ama_payment_structure" value="Non Flexible" onchange="togglePaymentStructure()"><span>Non Flexible</span></label></div></div>
@@ -226,29 +252,8 @@
       </div>
     </div>
 
-    <!-- Co-owner KYC (was Form 6's, which is retired: the CRM sends the Pending Amount
-         mail itself and attaches these). Shown only when a co-owner is entered. -->
-    <div class="card" id="coOwnerDocsCard" style="display:none"><div class="card-t">Co-owner Documents Upload</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">
-        <div class="pu-item" id="pu_coAadhaarFront" onclick="document.getElementById('fi_co_aadhaar_front').click()">
-          <div class="pu-icon">📄</div><div class="pu-label">Aadhaar Card Front</div>
-          <input type="file" id="fi_co_aadhaar_front" accept="image/*,.pdf" style="display:none" onchange="uploadCoDoc(this,'co_aadhaar_front')">
-        </div>
-        <div class="pu-item" id="pu_coAadhaarBack" onclick="document.getElementById('fi_co_aadhaar_back').click()">
-          <div class="pu-icon">📄</div><div class="pu-label">Aadhaar Card Back</div>
-          <input type="file" id="fi_co_aadhaar_back" accept="image/*,.pdf" style="display:none" onchange="uploadCoDoc(this,'co_aadhaar_back')">
-        </div>
-        <div class="pu-item" id="pu_coPan" onclick="document.getElementById('fi_co_pan').click()">
-          <div class="pu-icon">📄</div><div class="pu-label">PAN Card</div>
-          <input type="file" id="fi_co_pan" accept="image/*,.pdf" style="display:none" onchange="uploadCoDoc(this,'co_pan')">
-        </div>
-        <div class="pu-item" id="pu_coCheque" onclick="document.getElementById('fi_co_cheque').click()">
-          <div class="pu-icon">📄</div><div class="pu-label">Cancelled Cheque</div>
-          <input type="file" id="fi_co_cheque" accept="image/*,.pdf" style="display:none" onchange="uploadCoDoc(this,'co_cheque')">
-        </div>
-      </div>
-    </div>
-
+    <!-- Co-owner KYC is taken on Form 5 (Co-owner & Loan Details) only, since 18 Dec 2026.
+         The co-owner's name and number stay above: Form 5 asks for the papers only with one. -->
     <div class="btn-row">
       <button type="button" class="btn btn-amb" id="draftBtn">Save Draft</button>
       <button type="button" class="btn btn-dark" id="submitBtn">Submit</button>
@@ -341,47 +346,53 @@ async function uploadOwnerDoc(input,key){
   }catch(e){toast(e.message||'Upload failed','err');item.querySelector('.pu-label').innerHTML=OWNER_DOC_LABEL[key]+' <span class="req">*</span>'}
   input.value='';
 }
-const coDocUrls={co_aadhaar_front:'',co_aadhaar_back:'',co_pan:'',co_cheque:''};
-const CO_DOC_COL={co_aadhaar_front:'co_owner_aadhaar_front_url',co_aadhaar_back:'co_owner_aadhaar_back_url',co_pan:'co_owner_pan_url',co_cheque:'co_owner_cheque_url'};
-const CO_DOC_ITEM={co_aadhaar_front:'pu_coAadhaarFront',co_aadhaar_back:'pu_coAadhaarBack',co_pan:'pu_coPan',co_cheque:'pu_coCheque'};
-const CO_DOC_LABEL={co_aadhaar_front:'Aadhaar Front',co_aadhaar_back:'Aadhaar Back',co_pan:'PAN Card',co_cheque:'Cancelled Cheque'};
-// Co-owner KYC is all optional: uploadable and saved, never required on submit.
-const coDocView={};   // signed View links, for the mail preview (coDocUrls holds the gs:// refs)
 function hasCoOwner(){return !!document.getElementById('d_coowner').value.trim()}
-function showCoOwnerDocs(){document.getElementById('coOwnerDocsCard').style.display=hasCoOwner()?'':'none'}
-function markCoDoc(key,url){
-  const item=document.getElementById(CO_DOC_ITEM[key]);
-  item.classList.toggle('uploaded',!!url);if(url)item.classList.remove('missing');
-  item.querySelector('.pu-label').innerHTML=CO_DOC_LABEL[key]+(url?' ✓':'');
-  let link=item.querySelector('.pu-link');
-  if(!url){if(link)link.remove();return}
-  if(!link){link=document.createElement('a');link.className='pu-link';link.target='_blank';link.textContent='View';link.onclick=e=>e.stopPropagation();item.appendChild(link)}
-  link.href=url;
-}
-// Same private bucket as the owner's KYC, under role co_owner.
-async function uploadCoDoc(input,key){
-  if(!input.files.length)return;
-  const file=input.files[0];if(file.size>10*1024*1024){toast('File exceeds 10MB','err');return}
-  const item=document.getElementById(CO_DOC_ITEM[key]);item.querySelector('.pu-label').textContent='Uploading...';
-  try{
-    const d=await kycUpload(file,currentUid,'co_owner',key.replace(/^co_/,''));
-    coDocUrls[key]=d.ref;coDocView[key]=d.url;markCoDoc(key,d.url);toast('Uploaded','ok');
-  }catch(e){toast(e.message||'Upload failed','err');markCoDoc(key,coDocView[key]||'')}
-  input.value='';
-}
-document.getElementById('d_coowner').addEventListener('input',showCoOwnerDocs);
 function autoFillBank(ifsc){const bank=bankFromIFSC(ifsc);if(bank){const sel=document.getElementById('ocrBank');for(const o of sel.options){if(o.value===bank){sel.value=bank;return}}}}
 
-function isZeroToken(){const v=(document.getElementById('tokenAmt')?.value??'').trim();return v!==''&&Number(v)===0}
+function isBrokerage(){return document.getElementById('selModel')?.value==='Brokerage'}
+function isZeroToken(){if(isBrokerage())return true;const v=(document.getElementById('tokenAmt')?.value??'').trim();return v!==''&&Number(v)===0}
+// Existing model, ₹0 token: no cheque, and the form clears it (as before).
+// Brokerage: the cheque is taken on Form 5, so the card is hidden but NOT cleared, and the
+// server keeps whatever cheque is stored (Form 5 may have saved it).
 function applyChequeVisibility(){
-  const hide=isZeroToken();
+  const brok=isBrokerage(),clear=!brok&&isZeroToken(),hide=brok||clear;
   const card=document.getElementById('chequeCard');if(card)card.style.display=hide?'none':'';
   const ac=document.getElementById('ocrAc'),bk=document.getElementById('ocrBank'),ifsc=document.getElementById('ocrIfsc');
-  [ac,bk,ifsc].forEach(el=>{if(!el)return;if(hide){el.required=false;el.value='';el.closest('.fg')?.classList.remove('invalid')}else{el.required=true}});
-  if(hide){const u=document.getElementById('chequeUrl');if(u)u.value='';
+  [ac,bk,ifsc].forEach(el=>{if(!el)return;if(hide){el.required=false;if(clear)el.value='';el.closest('.fg')?.classList.remove('invalid')}else{el.required=true}});
+  if(clear){const u=document.getElementById('chequeUrl');if(u)u.value='';
     const prev=document.getElementById('chequePrev');if(prev){const img=prev.querySelector('img');if(img)img.src='';prev.classList?.remove('show')}
     const st=document.getElementById('ocrStatus');if(st)st.textContent='';
   }
+}
+
+// "GST is included in 2%" / "GST will be charged on 2%", under the Brokerage field.
+function brokHint(){
+  const v=document.getElementById('brokPct').value.trim(),inc=document.getElementById('brokGst').checked;
+  document.getElementById('brokHintTxt').textContent=v?(inc?`GST is included in ${v}%`:`GST will be charged on ${v}%`):'';
+}
+// Show the Brokerage or the Existing version of the form. Every [required] that a hidden
+// field carries is switched off, since validateForm checks hidden fields too.
+function applyModel(){
+  const b=isBrokerage(),show=(id,on)=>{const el=document.getElementById(id);if(el)el.style.display=on?'':'none'};
+  show('tokenAmtFg',!b);document.getElementById('tokenAmt').required=!b;
+  // Existing: the token is ₹10,000 unless one is entered (18 Dec 2026). A saved token,
+  // ₹0 included, is kept as it is.
+  if(!b&&document.getElementById('tokenAmt').value.trim()==='')document.getElementById('tokenAmt').value='10000';
+  show('brokWrap',b);document.getElementById('brokPct').required=b;
+  show('depositWrap',!b);
+  ['totalDeposit','pgAmt','refundableDeposit'].forEach(id=>{document.getElementById(id).required=!b});
+  // Initial Period: days only, no rent.
+  ['ripArrow','ripFg','ripNaLbl'].forEach(id=>show(id,!b));
+  document.getElementById('rip').required=!b&&!document.getElementById('rip_na').checked;
+  // Grace Period and its rent: optional.
+  document.getElementById('gpDays').required=!b;show('gpReq',!b);
+  document.getElementById('rgp').required=!b&&!document.getElementById('rgp_na').checked;show('rgpReq',!b);
+  // No Performance Guarantee. Maintenance and Electricity start at Seller on a Brokerage
+  // deal, and either can be set to OH (19 Dec 2026).
+  show('pgfWrap',!b);
+  ['maintAlign','elecAlign'].forEach(id=>{const s=document.getElementById(id);s.disabled=false;if(b&&!s.value)s.value='Seller'});
+  document.querySelectorAll('#tokenForm .fg.invalid').forEach(f=>{if(f.offsetParent===null)f.classList.remove('invalid')});
+  applyChequeVisibility();brokHint();
 }
 
 function fmtDt(d){if(!d)return'—';const dt=new Date(d);return dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}
@@ -412,7 +423,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
     docsMsel=makeMultiSelect(document.getElementById('docsSelect'),'documents_available',allOpts.documentsAvailable);
     chequeUploader=initSingleUpload('chequeBtn','chequePrev','chequeUrl',{role:'owner',docKey:'cheque',getUid:()=>currentUid});
     document.getElementById('tokenAmt').addEventListener('input',applyChequeVisibility);
-    applyChequeVisibility();
+    document.getElementById('selModel').addEventListener('change',applyModel);
+    applyModel();
     fillSelect(document.getElementById('selReqBy'),allOpts.assignedByList,'Select...');
     const ocrBankSel=document.getElementById('ocrBank');
     allOpts.banks.forEach(b=>{ocrBankSel.innerHTML+=`<option value="${b}">${b}</option>`});
@@ -511,6 +523,12 @@ async function loadData(){const uid=document.getElementById('selUid').value;if(!
     document.getElementById('d_ask').value=d.demand_price||'';
     const sv=(n,v)=>{const el=document.querySelector(`[name="${n}"]`);if(el&&v!=null)el.value=v};
     const sr=(n,v)=>{if(!v)return;const rb=document.querySelector(`input[name="${n}"][value="${v}"]`);if(rb)rb.checked=true};
+    // Model: as saved. A unit with none saved is Brokerage (the default) unless it was
+    // filed before the choice existed, or already has a token or deposit: that is Existing.
+    const filedBefore=!!d.token_submitted_at||[d.deal_token_amount,d.total_deposit,d.performance_guarantee,d.refundable_deposit].some(v=>v!=null&&Number(v)>0);
+    document.getElementById('selModel').value=d.deal_model==='Brokerage'||d.deal_model==='Existing'?d.deal_model:(filedBefore?'Existing':'Brokerage');
+    document.getElementById('brokPct').value=d.seller_brokerage_pct!=null?String(parseFloat(d.seller_brokerage_pct)):'';
+    document.getElementById('brokGst').checked=d.seller_brokerage_gst_inclusive===true;
     sv('deal_token_amount',d.deal_token_amount!=null?d.deal_token_amount:'');sv('token_requested_by',d.token_requested_by);
     sv('cheque_account_number',d.cheque_account_number);sv('cheque_bank_name',d.cheque_bank_name);sv('cheque_ifsc',d.cheque_ifsc);
     if(d.cheque_image_url)chequeUploader.setUrl(d.cheque_image_url);
@@ -562,10 +580,7 @@ async function loadData(){const uid=document.getElementById('selUid').value;if(!
         let link=item.querySelector('.pu-link');if(!link){link=document.createElement('a');link.className='pu-link';link.target='_blank';link.textContent='View';link.onclick=e=>e.stopPropagation();item.appendChild(link)}
         link.href=d[col]}
     }
-    for(const[key,col]of Object.entries(CO_DOC_COL)){
-      coDocUrls[key]=d[col]||'';coDocView[key]=d[col]||'';markCoDoc(key,d[col]||'');
-    }
-    showCoOwnerDocs();
+    applyModel();
     document.getElementById('tokenForm').style.display='block';
     document.getElementById('pdfBtn').disabled=!d.token_submitted_at;
     document.getElementById('emailBtn').disabled=!d.token_submitted_at;
@@ -638,7 +653,6 @@ function collectBody(){const fd=new FormData(document.getElementById('tokenForm'
   body.total_deposit=body.total_deposit!==''?parseFloat(String(body.total_deposit).replace(/,/g,'')):null;
   body.refundable_deposit=body.refundable_deposit!==''?parseFloat(String(body.refundable_deposit).replace(/,/g,'')):null;
   for(const[key,col]of Object.entries(OWNER_DOC_COL)){body[col]=ownerDocUrls[key]||null}
-  for(const[key,col]of Object.entries(CO_DOC_COL)){body[col]=hasCoOwner()?(coDocUrls[key]||null):null}
   body.ama_pg_non_forfeitable=document.querySelector('input[name="ama_pg_non_forfeitable"]:checked')?.value||null;
   body.ama_payment_structure=document.querySelector('input[name="ama_payment_structure"]:checked')?.value||null;
   const isFlex=body.ama_payment_structure==='Flexible';
@@ -646,12 +660,28 @@ function collectBody(){const fd=new FormData(document.getElementById('tokenForm'
   body.ama_beta_min_pct=isFlex&&document.getElementById('betaMin').value!==''?parseInt(document.getElementById('betaMin').value,10):null;
   body.ama_maint_alignment=document.getElementById('maintAlign').value||null;
   body.ama_elec_alignment=document.getElementById('elecAlign').value||null;
+  // Model. Brokerage stores ₹0 for the token and every deposit (the way ₹0 deals have
+  // always been stored, so every app that reads them treats these the same), no rent in
+  // the Initial Period and no PG answer (Maintenance and Electricity as chosen). Its cheque
+  // isn't sent at all: Form 5 owns it and the server keeps what is stored. The server
+  // applies the same rules.
+  body.deal_model=document.getElementById('selModel').value||'Existing';
+  if(body.deal_model==='Brokerage'){
+    const pct=document.getElementById('brokPct').value.trim();
+    body.seller_brokerage_pct=pct!==''?parseFloat(pct):null;
+    body.seller_brokerage_gst_inclusive=document.getElementById('brokGst').checked;
+    body.deal_token_amount='0';body.total_deposit=0;body.performance_guarantee=0;body.refundable_deposit=0;
+    body.rent_payable_initial_period='N/A';body.ama_pg_non_forfeitable=null;
+    for(const k of['cheque_image_url','cheque_account_number','cheque_bank_name','cheque_ifsc'])delete body[k];
+  }else{body.seller_brokerage_pct=null;body.seller_brokerage_gst_inclusive=null}
   return body}
 document.getElementById('draftBtn').addEventListener('click',()=>{const body=collectBody();body.is_draft=true;
   submitBtn(document.getElementById('draftBtn'),async()=>{const r=await fetch(`${API}/api/token-request/submit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const res=await r.json();if(!r.ok)throw new Error(res.error);toast('Draft saved!','ok')})});
 document.getElementById('submitBtn').addEventListener('click',()=>{
   const{valid,missing}=validateForm('tokenForm');if(!valid){toast(`Missing: ${missing.slice(0,3).join(', ')}`,'err');return}
+  if(isBrokerage()){const v=parseFloat(document.getElementById('brokPct').value);
+    if(!(v>0&&v<=100)){document.getElementById('brokWrap').classList.add('invalid');toast('Enter the Brokerage %','err');return}}
   if(!getRadio('has_loan')){toast('Select Any Loan?','err');return}
   const docs=JSON.parse(docsMsel.getSelected()||'[]');if(!docs.length){toast('Select at least one document','err');return}
   // Validate owner documents — skip if already submitted (docs already in DB)
@@ -723,7 +753,6 @@ document.getElementById('ownerBtnRow').addEventListener('click',async(e)=>{
       if(coPhone&&(coPhone.length!==10||coPhone[0]==='0')){toast('Enter valid 10-digit phone','err');return}
       document.getElementById('d_coowner').value=coName;
       document.getElementById('d_coowner_number').value=coPhone;
-      showCoOwnerDocs();
       // Setting the form inputs only feeds the email — this popup never submits
       // the form, so without this call the co-owner never reaches the database
       // and the Form-4 deal-terms mail has nothing to show.
@@ -785,6 +814,13 @@ document.getElementById('ownerSaveBtn').addEventListener('click',async()=>{
 });
 document.getElementById('ownerCheckModal').addEventListener('click',e=>{if(e.target===e.currentTarget){e.currentTarget.style.display='none'}});
 
+// The Brokerage model's opening line, in place of "Kindly process the token payment of ₹0".
+// Same words as the server's mail (utils/email-sender.js brokerageModelLine).
+function brokerageModelLine(brok,pct,gstIncl,propRef){
+  if(!brok)return '';
+  const gst=gstIncl?'inclusive of GST':'plus GST';
+  return `<p>This is a <strong>Brokerage model</strong> deal for <strong>${propRef}</strong>: no token is payable. Brokerage: <strong>${pct||'—'}%</strong> (${gst}). PFA the deal terms.</p>`;
+}
 function showEmailPreview(){
   const p=loadedData||{};
   const tower=p.tower_no||'';const unit=p.unit_no||'';const society=p.society_name||'Property';
@@ -798,8 +834,9 @@ function showEmailPreview(){
   if(p.owner_aadhaar_front_url)docLinks.push(`<strong>Aadhaar Front:</strong> <a href="${p.owner_aadhaar_front_url}" style="color:#1a73e8">View</a>`);
   if(p.owner_aadhaar_back_url)docLinks.push(`<strong>Aadhaar Back:</strong> <a href="${p.owner_aadhaar_back_url}" style="color:#1a73e8">View</a>`);
   if(p.owner_property_doc_url)docLinks.push(`<strong>Property Ownership Doc:</strong> <a href="${p.owner_property_doc_url}" style="color:#1a73e8">View</a>`);
-  if(hasCoOwner())for(const key of['co_cheque','co_pan','co_aadhaar_front','co_aadhaar_back'])
-    if(coDocView[key])docLinks.push(`<strong>Co Owner ${CO_DOC_LABEL[key]}:</strong> <a href="${coDocView[key]}" style="color:#1a73e8">View</a>`);
+  // Co-owner papers on file (Form 5 takes them now); the server's mail attaches the same.
+  if(hasCoOwner())for(const[label,col]of[['Cancelled Cheque','co_owner_cheque_url'],['PAN Card','co_owner_pan_url'],['Aadhaar Front','co_owner_aadhaar_front_url'],['Aadhaar Back','co_owner_aadhaar_back_url']])
+    if(p[col])docLinks.push(`<strong>Co Owner ${label}:</strong> <a href="${p[col]}" style="color:#1a73e8">View</a>`);
   const city=(p.city||'').toLowerCase();
   const isNoidaOrGzb=city.includes('noida')||city.includes('ghaziabad')||city.includes('gzb');
   const _cityCc=city.includes('gurgaon')||city.includes('gurugram')?'shashank.kumar@openhouse.in':city.includes('ghaziabad')||city.includes('gzb')?'animesh.singh@openhouse.in':city.includes('noida')?'abhishek.rathore@openhouse.in':null;
@@ -824,7 +861,7 @@ function showEmailPreview(){
 <hr style="border:none;border-top:1px solid var(--bd);margin:10px 0">
 <p>Greetings of the day!</p>
 <p>Dear Accounts Team,</p>
-<p>Kindly process the token payment of <strong>${tokenAmt}</strong> for <strong>${propRef}</strong>. PFA the deal terms.</p>
+${brokerageModelLine(isBrokerage(),document.getElementById('brokPct').value.trim(),document.getElementById('brokGst').checked,propRef)||`<p>Kindly process the token payment of <strong>${tokenAmt}</strong> for <strong>${propRef}</strong>. PFA the deal terms.</p>`}
 ${p.token_remarks ? `<p><strong>Internal Team Remarks:</strong> ${p.token_remarks}</p>` : ''}
 ${brokRows}
 ${p.token_remarks_printed && p.token_remarks_printed.trim() ? `<p style="font-style:italic;margin-top:16px"><strong>Remarks:</strong><br>${p.token_remarks_printed.trim().replace(/</g,'&lt;').replace(/\n/g,'<br>')}</p>` : ''}

@@ -12,6 +12,11 @@ const API_FORM_MAP = {
   '/api/final': 'final', '/api/cp-bill': 'cp-bill', '/api/listing': 'listing'
 };
 
+// Forms 4, 6, 7 and 8 are retired (17 Dec 2026): the CRM does their work. Closed to everyone,
+// admins and "all forms" users included, whatever is in allowed_forms. To bring one back:
+// take it out of here, and put back its lines in public/index.html and public/admin.html.
+const HIDDEN_FORMS = ['token-deal', 'pending-request', 'listing', 'cp-bill'];
+
 // Check if user is logged in
 function isAuthenticated(req, res, next) {
   if (req.isAuthenticated && req.isAuthenticated()) return next();
@@ -30,7 +35,24 @@ function hasFormAccess(req, res, next) {
     return res.redirect('/login?error=disabled');
   }
 
-  // Admins can access everything
+  // A closed form is closed to admins too. Matched on the full path: inside a mounted API
+  // router req.path has lost its /api/<form> prefix.
+  const fullPath = ((req.baseUrl || '') + req.path).toLowerCase();
+  const closed = [...Object.entries(ROUTE_FORM_MAP), ...Object.entries(API_FORM_MAP)]
+    .some(([route, form]) => HIDDEN_FORMS.includes(form) && (fullPath === route || fullPath.startsWith(route + '/')));
+  if (closed) {
+    if (fullPath.startsWith('/api/')) return res.status(403).json({ error: 'This form is closed. It is done in the CRM now' });
+    return res.status(403).send(`
+    <html><head><meta name="viewport" content="width=device-width,initial-scale=1.0"><link rel="stylesheet" href="/css/styles.css"></head>
+    <body><header class="hdr centered"><div class="logo">OPENHOUSE</div><div class="logo-sub">Form Closed</div></header>
+    <div class="ctn"><div class="card" style="text-align:center;padding:30px">
+      <div class="card-t">This form is closed</div>
+      <div class="card-d" style="margin-top:8px">It is done in the CRM now (Transaction Management Dashboard).</div>
+      <a href="/" class="btn btn-dark" style="margin-top:14px;display:inline-block">← Back to Home</a>
+    </div></div></body></html>`);
+  }
+
+  // Admins can access everything else
   if (user.is_admin) return next();
 
   // Determine which form this route belongs to

@@ -114,6 +114,9 @@ const TEST_OVERRIDES = {
     cp_bill:          { to: 'ashish@openhouse.in', cc: null },
   }
 };
+// OHGD1818 (DLF The Camellias, TEST-1418): the Brokerage-model test unit (18 Dec 2026).
+// Same testers as OHGC1001. The CRM routes every one of its mails to testers too.
+TEST_OVERRIDES['OHGD1818'] = TEST_OVERRIDES['OHGC1001'];
 function testOverride(uid, emailType, to, cc, fromEmail) {
   const cfg = TEST_OVERRIDES[uid]?.[emailType];
   if (cfg) {
@@ -247,6 +250,16 @@ function brokerageCell(pct, amount) {
   return (p + aStr) || '—';
 }
 
+// The Brokerage model's opening line (Form 3, 18 Dec 2026): there is no token to process,
+// so the mail says so and gives the brokerage % in place of "process the token payment of
+// ₹ 0". '' for the Existing model. The form's preview prints the same words.
+function brokerageModelLine(p, propRef) {
+  if (p.deal_model !== 'Brokerage') return '';
+  const pct = p.seller_brokerage_pct != null && p.seller_brokerage_pct !== '' ? String(parseFloat(p.seller_brokerage_pct)) : '—';
+  const gst = p.seller_brokerage_gst_inclusive === true ? 'inclusive of GST' : 'plus GST';
+  return `<p>This is a <strong>Brokerage model</strong> deal for <strong>${propRef}</strong>: no token is payable. Brokerage: <strong>${pct}%</strong> (${gst}). PFA the deal terms.</p>`;
+}
+
 async function sendTokenRequestEmail({ accessToken, refreshToken, fromEmail, property, pdfHtml, threadId, references }) {
   const oauth2Client = new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
@@ -302,7 +315,7 @@ async function sendTokenRequestEmail({ accessToken, refreshToken, fromEmail, pro
   const bodyHtml = `<html><body style="font-family:Arial,sans-serif;font-size:14px;color:#333;line-height:1.8">
 <p>Greetings of the day!</p>
 <p>Dear Accounts Team,</p>
-<p>Kindly process the token payment of <strong>${tokenAmt}</strong> for <strong>${tower}${tower && unit ? ' -' : ''}${unit} ${society}</strong>. PFA the deal terms.</p>
+${brokerageModelLine(p, `${tower}${tower && unit ? ' -' : ''}${unit} ${society}`) || `<p>Kindly process the token payment of <strong>${tokenAmt}</strong> for <strong>${tower}${tower && unit ? ' -' : ''}${unit} ${society}</strong>. PFA the deal terms.</p>`}
 ${p.token_remarks ? `<p><strong>Internal Team Remarks:</strong> ${p.token_remarks}</p>` : ''}
 ${(String(p.source || '').trim().toLowerCase() !== 'direct' && (p.brokerage_ama_signed || p.brokerage_registry)) ? `<p style="margin-top:16px"><strong>Brokerage:</strong></p>
 <table style="font-size:13px;border-collapse:collapse;margin:2px 0 8px">

@@ -5,6 +5,20 @@ const{sendTokenRequestEmail}=require('../utils/email-sender');
 const{visibilityFilter}=require('../utils/visibility');
 const{notifyTokenRequest}=require('../utils/whatsapp');
 
+// Has this property's token been paid? Supply's own record first (transfer date, NEFT
+// reference, or Deal Terms sent), then the CRM's, which can hold a payment supply was never
+// told about. With the CRM database unset or down, supply's record decides.
+async function tokenPaid(p){
+  if(p.deal_transfer_date||String(p.deal_neft_reference||'').trim()||p.token_deal_submitted_at)return true;
+  const tmdPool=require('../db/tmdPool');
+  if(!tmdPool)return false;
+  try{
+    const{rows}=await tmdPool.query(`SELECT 1 FROM finance_entries f JOIN deals d ON d.id=f.deal_id JOIN units u ON u.id=d.unit_id
+      WHERE u.property_uid=$1 AND d.status<>'cancelled' AND f.kind='token_amount' AND f.booking_id IS NULL LIMIT 1`,[p.uid]);
+    return rows.length>0;
+  }catch(e){console.error('Token paid check (CRM):',e.message);return false}
+}
+
 module.exports=function(pool){
   router.get('/prefill/:uid',async(req,res)=>{
     try{const{rows}=await pool.query(`SELECT p.*,
@@ -33,8 +47,30 @@ module.exports=function(pool){
       // Form 4 may have set it, and an old open page must not wipe it.
       const em=k=>String(d[k]||'').trim()||null;
       if(!isDraft&&!em('owner_email')&&!oldRow.owner_email)return res.status(400).json({error:'Owner email is required'});
-      // Co-owner KYC (Aadhaar front/back, PAN, cancelled cheque) is optional: uploaded files
-      // are saved (keep-if-null below), but a submit is never blocked for missing ones.
+      // Co-owner KYC (Aadhaar front/back, PAN, cancelled cheque) is taken on Form 5 only since
+      // 18 Dec 2026; this page no longer sends it, and keep-if-null below leaves what is stored.
+
+      // The deal's model (18 Dec 2026). A page that doesn't send one (opened before this
+      // deploy) keeps what is stored. Brokerage has no token and no deposits, stored as ₹0
+      // the way ₹0 deals always have been, so every app reading them sees a ₹0 deal; a
+      // brokerage % (and whether it includes GST) instead; no rent in the Initial Period;
+      // no PG answer; Maintenance and Electricity as chosen (Seller or OH). Its cheque is taken on
+      // Form 5, so it is never written here (a resubmit must not wipe Form 5's).
+      const model=['Brokerage','Existing'].includes(d.deal_model)?d.deal_model:(oldRow.deal_model||null);
+      const brokerage=model==='Brokerage';
+      const sent=k=>Object.prototype.hasOwnProperty.call(d,k);
+      const brokPct=!brokerage?null:!sent('seller_brokerage_pct')?(oldRow.seller_brokerage_pct??null)
+        :d.seller_brokerage_pct!=null&&d.seller_brokerage_pct!==''?parseFloat(d.seller_brokerage_pct):null;
+      const brokGst=!brokerage?null:!sent('seller_brokerage_gst_inclusive')?(oldRow.seller_brokerage_gst_inclusive??null)
+        :d.seller_brokerage_gst_inclusive===true||d.seller_brokerage_gst_inclusive==='true';
+      if(!isDraft&&brokerage&&!(brokPct>0&&brokPct<=100))return res.status(400).json({error:'Enter the Brokerage %'});
+      if(brokerage)Object.assign(d,{deal_token_amount:0,total_deposit:0,performance_guarantee:0,refundable_deposit:0,
+        rent_payable_initial_period:'N/A',ama_pg_non_forfeitable:null});
+
+      // A REJECTED token submitted again goes back to Pending on the Supply Closure Tracker,
+      // for a fresh decision (17 Dec 2026). Only while the token isn't paid; an approved one
+      // stands. The rejection's remark stays in the tracker's Notes.
+      const reopen=!isDraft&&oldRow.token_approval==='not_approved'&&!(await tokenPaid(oldRow));
 
       // Form 3 re-writes the unit's identity columns on every submit, so a field
       // that arrives blank BLANKS the stored value. That is how floor was lost:
@@ -57,7 +93,11 @@ module.exports=function(pool){
       await pool.query(`UPDATE properties SET
         unit_no=$22,tower_no=$23,floor=$24,area_sqft=$25,demand_price=$26,
         token_requested_by=$1,deal_token_amount=$2,
-        cheque_image_url=$3,cheque_bank_name=$4,cheque_account_number=$5,cheque_ifsc=$6,
+        cheque_image_url=CASE WHEN $64::boolean THEN cheque_image_url ELSE $3 END,
+        cheque_bank_name=CASE WHEN $64::boolean THEN cheque_bank_name ELSE $4 END,
+        cheque_account_number=CASE WHEN $64::boolean THEN cheque_account_number ELSE $5 END,
+        cheque_ifsc=CASE WHEN $64::boolean THEN cheque_ifsc ELSE $6 END,
+        deal_model=COALESCE($65,deal_model),seller_brokerage_pct=$66,seller_brokerage_gst_inclusive=$67,
         registry_status=$7,occupancy_status=$8,key_handover_date=$9,
         guaranteed_sale_price=$10,performance_guarantee=$11,
         initial_period=$12,rent_payable_initial_period=$13,
@@ -78,6 +118,9 @@ module.exports=function(pool){
         third_owner_email=COALESCE($57,third_owner_email),broker_email=COALESCE($58,broker_email),
         co_owner_aadhaar_front_url=COALESCE($59,co_owner_aadhaar_front_url),co_owner_aadhaar_back_url=COALESCE($60,co_owner_aadhaar_back_url),
         co_owner_pan_url=COALESCE($61,co_owner_pan_url),co_owner_cheque_url=COALESCE($62,co_owner_cheque_url),
+        token_approval=CASE WHEN $63::boolean AND token_approval='not_approved' THEN NULL ELSE token_approval END,
+        token_approval_by=CASE WHEN $63::boolean AND token_approval='not_approved' THEN NULL ELSE token_approval_by END,
+        token_approval_at=CASE WHEN $63::boolean AND token_approval='not_approved' THEN NULL ELSE token_approval_at END,
         token_submitted_at=CASE WHEN $18=FALSE THEN NOW() ELSE token_submitted_at END,updated_at=NOW()
         WHERE uid=$19`,
         [d.token_requested_by||null,d.deal_token_amount!=null&&d.deal_token_amount!==''?parseFloat(d.deal_token_amount):null,
@@ -103,11 +146,14 @@ module.exports=function(pool){
          d.to_be_released_now||null,d.incentive_visit||null,d.incentive_owner_meeting||null,d.total_cp_amount||null,d.additional_brokerage||null,
          ownerStaying,willVacate,
          em('owner_email'),em('co_owner_email'),em('third_owner_email'),em('broker_email'),
-         // Co-owner KYC (moved here from the retired Form 6). Keep-if-null, so a file
-         // added in the CRM or the Seller App is never wiped by a resubmit.
+         // Co-owner KYC: Form 5 owns it now (an old open page may still send it). Keep-if-null,
+         // so a file added on Form 5, in the CRM or the Seller App is never wiped by a resubmit.
          d.co_owner_aadhaar_front_url||null,d.co_owner_aadhaar_back_url||null,
-         d.co_owner_pan_url||null,d.co_owner_cheque_url||null]);
+         d.co_owner_pan_url||null,d.co_owner_cheque_url||null,reopen,
+         brokerage,model,brokPct,brokGst]);
       res.json({success:true,uid:d.uid,draft:isDraft});
+      if(reopen)logger.log(d.uid,'token_approval_reopened','token_approval',req.user?.email,req.user?.name,
+        {field:'token_approval',old:'not_approved',new:'',why:'Form 3 resubmitted',rejected_by:oldRow.token_approval_by,rejected_at:oldRow.token_approval_at}).catch(()=>{});
       pool.query('SELECT * FROM properties WHERE uid=$1',[d.uid]).then(({rows:nu})=>
         logger.logFormSubmit(d.uid,'token_request_submitted',3,req.user?.email,req.user?.name,{isDraft,wasSubmitted,oldRow,newRow:nu[0]})).catch(()=>{});
     }catch(e){console.error('TokenReq:',e);res.status(500).json({error:e.message})}
@@ -193,7 +239,8 @@ module.exports=function(pool){
       // A ZERO token has no cheque by design (the form clears those fields), so
       // it is exempt.
       const tokenAmt=parseFloat(String(p.deal_token_amount??'').replace(/,/g,''));
-      const zeroToken=Number.isFinite(tokenAmt)&&tokenAmt===0;
+      // A Brokerage-model deal is always ₹0 and its cheque comes on Form 5.
+      const zeroToken=(Number.isFinite(tokenAmt)&&tokenAmt===0)||p.deal_model==='Brokerage';
       if(!zeroToken&&!String(p.cheque_image_url||'').trim()){
         return res.status(400).json({error:'Upload the cancelled cheque before sending this email.'});
       }

@@ -11,7 +11,7 @@ module.exports=function(pool){
         (SELECT email FROM users WHERE LOWER(name)=LOWER(p.token_requested_by) AND is_active=TRUE LIMIT 1) AS token_requested_by_email
       FROM properties p WHERE p.uid=$1`,[req.params.uid]);
       if(!rows.length)return res.status(404).json({error:'UID not found'});
-      const p=rows[0];if(!p.ama_submitted_at)return res.status(400).json({error:'AMA (Form 5) must be submitted first'});
+      const p=rows[0];if(!p.ama_submitted_at)return res.status(400).json({error:'This property is not at AMA Req yet. It moves there when the CRM shows AMA Pending'});
       res.json(p)}catch(e){res.status(500).json({error:e.message})}
   });
 
