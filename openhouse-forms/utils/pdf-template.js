@@ -136,7 +136,7 @@ function generateReceiptHTML(p, mode='deal', baseUrl=''){
   </div>
 
   ${brokerage ? `<div class="deposit-grid" style="grid-template-columns:1fr">
-    <div class="deposit-card"><div class="d-label">Brokerage</div><div class="d-val">${brokPct ? brokPct + '%' : '—'}</div>${brokGstNote ? `<div style="font-size:10px;color:var(--muted);margin-top:2px">${brokGstNote}</div>` : ''}</div>
+    <div class="deposit-card"><div class="d-label">Service Fee</div><div class="d-val">${brokPct ? brokPct + '%' : '—'}</div>${brokGstNote ? `<div style="font-size:10px;color:var(--muted);margin-top:2px">${brokGstNote}</div>` : ''}</div>
   </div>` : `<div class="deposit-grid ${showRefundable ? 'cols-3' : 'cols-2'}">
     <div class="deposit-card"><div class="d-label">Total Deposit (₹)</div><div class="d-val">${fmtCurrency(p.total_deposit)}</div></div>
     <div class="deposit-card"><div class="d-label">Performance Guarantee (₹)</div><div class="d-val">${fmtCurrency(p.performance_guarantee)}</div></div>
