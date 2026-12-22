@@ -254,13 +254,14 @@
 
     <!-- Co-owner KYC is taken on Form 5 (Co-owner & Loan Details) only, since 18 Dec 2026.
          The co-owner's name and number stay above: Form 5 asks for the papers only with one. -->
+    <!-- 22 Dec 2026: Submit once, then Send for approval (the token request mail). No Save
+         Draft, no PDF. Details changed after the submit go out with Send for approval, which
+         saves them first; a token rejected on the Supply Tracker is pending again only then. -->
     <div class="btn-row">
-      <button type="button" class="btn btn-amb" id="draftBtn">Save Draft</button>
       <button type="button" class="btn btn-dark" id="submitBtn">Submit</button>
-      <button type="button" class="btn btn-grn btn-sm" id="pdfBtn" disabled style="flex:none;max-width:none">PDF</button>
     </div>
     <div style="margin-bottom:14px">
-      <button type="button" class="btn btn-out" id="emailBtn" disabled style="width:100%;border-color:var(--ac2);color:var(--ac2)">📧 Confirm And Proceed</button>
+      <button type="button" class="btn btn-out" id="emailBtn" disabled style="width:100%;border-color:var(--ac2);color:var(--ac2)">📧 Send for approval</button>
     </div>
   </form>
 </div>
@@ -582,11 +583,12 @@ async function loadData(){const uid=document.getElementById('selUid').value;if(!
     }
     applyModel();
     document.getElementById('tokenForm').style.display='block';
-    document.getElementById('pdfBtn').disabled=!d.token_submitted_at;
+    setSubmitted(!!d.token_submitted_at&&!d.token_is_draft);
     document.getElementById('emailBtn').disabled=!d.token_submitted_at;
     {const eb=document.getElementById('emailBtn'),sent=d.token_request_email_sent===true; // reset per property, else 'Resend' leaks from the last one loaded
-      eb.innerHTML=sent?'🔄 Resend Email':'📧 Confirm And Proceed';eb.style.borderColor=eb.style.color=sent?'var(--grn)':'var(--ac2)';
+      eb.innerHTML=sent?'🔄 Resend for approval':'📧 Send for approval';eb.style.borderColor=eb.style.color=sent?'var(--grn)':'var(--ac2)';
       if(sent)eb.dataset.sent='1';else delete eb.dataset.sent}
+    savedSnapshot=JSON.stringify(collectBody());   // what's on record: a change is sent with the mail
     st.className='pf-st show ok';st.textContent=`Loaded: ${uid}${d.token_is_draft?' (Draft)':''}`;
   }catch(e){st.className='pf-st show err';st.textContent=e.message;document.getElementById('tokenForm').style.display='none'}}
 // "Will the owner vacate?" — only for Owner Staying, and then mandatory (Form 6 asks it too).
@@ -675,15 +677,18 @@ function collectBody(){const fd=new FormData(document.getElementById('tokenForm'
     for(const k of['cheque_image_url','cheque_account_number','cheque_bank_name','cheque_ifsc'])delete body[k];
   }else{body.seller_brokerage_pct=null;body.seller_brokerage_gst_inclusive=null}
   return body}
-document.getElementById('draftBtn').addEventListener('click',()=>{const body=collectBody();body.is_draft=true;
-  submitBtn(document.getElementById('draftBtn'),async()=>{const r=await fetch(`${API}/api/token-request/submit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const res=await r.json();if(!r.ok)throw new Error(res.error);toast('Draft saved!','ok')})});
-document.getElementById('submitBtn').addEventListener('click',()=>{
-  const{valid,missing}=validateForm('tokenForm');if(!valid){toast(`Missing: ${missing.slice(0,3).join(', ')}`,'err');return}
+// Submit once (22 Dec 2026): after that the button stays off. Later changes go out with
+// Send for approval, which saves them first (forApproval), so a token Rahool rejected on the
+// Supply Tracker is Pending again only when the mail goes, never on a plain resubmit.
+let savedSnapshot=null;
+function setSubmitted(done){const b=document.getElementById('submitBtn');b.disabled=done;
+  b.innerHTML=done?'Submitted ✓':'Submit';b.title=done?'Already submitted. Change details, then Send for approval: it saves them and sends the mail.':''}
+function validateSubmit(){
+  const{valid,missing}=validateForm('tokenForm');if(!valid){toast(`Missing: ${missing.slice(0,3).join(', ')}`,'err');return false}
   if(isBrokerage()){const v=parseFloat(document.getElementById('brokPct').value);
-    if(!(v>0&&v<=100)){document.getElementById('brokWrap').classList.add('invalid');toast('Enter the Brokerage %','err');return}}
-  if(!getRadio('has_loan')){toast('Select Any Loan?','err');return}
-  const docs=JSON.parse(docsMsel.getSelected()||'[]');if(!docs.length){toast('Select at least one document','err');return}
+    if(!(v>0&&v<=100)){document.getElementById('brokWrap').classList.add('invalid');toast('Enter the Brokerage %','err');return false}}
+  if(!getRadio('has_loan')){toast('Select Any Loan?','err');return false}
+  const docs=JSON.parse(docsMsel.getSelected()||'[]');if(!docs.length){toast('Select at least one document','err');return false}
   // Validate owner documents — skip if already submitted (docs already in DB)
   const alreadySubmitted=!!(loadedData&&loadedData.token_submitted_at&&!loadedData.token_is_draft);
   if(!alreadySubmitted){
@@ -692,20 +697,35 @@ document.getElementById('submitBtn').addEventListener('click',()=>{
     for(const[key,label]of Object.entries(OWNER_DOC_LABEL)){
       if(!ownerDocUrls[key]){missingOwnerDocs.push(label);document.getElementById(OWNER_DOC_ITEM[key]).classList.add('missing')}
     }
-    if(missingOwnerDocs.length){toast(`Upload required: ${missingOwnerDocs.join(', ')}`,'err');return}
+    if(missingOwnerDocs.length){toast(`Upload required: ${missingOwnerDocs.join(', ')}`,'err');return false}
   }
-  const body=collectBody();body.is_draft=false;
-  submitBtn(document.getElementById('submitBtn'),async()=>{const r=await fetch(`${API}/api/token-request/submit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const res=await r.json();if(!r.ok)throw new Error(res.error);document.getElementById('pdfBtn').disabled=false;document.getElementById('emailBtn').disabled=false;toast('Submitted successfully!','ok',5000)})});
+  return true}
+// Saves the form (forApproval: the save Send for approval makes before its mail).
+async function saveForm(forApproval){
+  const body=collectBody();body.is_draft=false;if(forApproval)body.for_approval=true;
+  const r=await fetch(`${API}/api/token-request/submit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const res=await r.json();if(!r.ok)throw new Error(res.error);
+  savedSnapshot=JSON.stringify(collectBody());
+  if(loadedData){loadedData.token_submitted_at=loadedData.token_submitted_at||new Date().toISOString();loadedData.token_is_draft=false}
+  return res}
+document.getElementById('submitBtn').addEventListener('click',async()=>{
+  if(document.getElementById('submitBtn').disabled)return;
+  if(!validateSubmit())return;
+  let ok=false;
+  await submitBtn(document.getElementById('submitBtn'),async()=>{await saveForm(false);ok=true;
+    document.getElementById('emailBtn').disabled=false;toast('Submitted. Now Send for approval.','ok',5000)});
+  if(ok)setSubmitted(true)});
 
-document.getElementById('pdfBtn').addEventListener('click',()=>{if(!currentUid)return;
-  const url=`${API}/api/token-request/pdf/${currentUid}?t=${Date.now()}`;document.getElementById('pdfFrame').src=url;
-  document.getElementById('pdfDl').href=url;document.getElementById('pdfModal').classList.add('open')});
-function closePdf(){document.getElementById('pdfModal').classList.remove('open');document.getElementById('pdfFrame').src=''}
-document.getElementById('pdfModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closePdf()});
-
-document.getElementById('emailBtn').addEventListener('click',()=>{
+document.getElementById('emailBtn').addEventListener('click',async()=>{
   if(!currentUid){toast('Load a property first','warn');return}
+  // Details changed since the submit: they're saved first and go out with this mail.
+  if(savedSnapshot!==null&&JSON.stringify(collectBody())!==savedSnapshot){
+    if(!validateSubmit())return;
+    const eb=document.getElementById('emailBtn'),o=eb.innerHTML;eb.disabled=true;eb.innerHTML='<span class="spin"></span> Saving changes...';
+    try{await saveForm(true);toast('Changes saved','ok')}
+    catch(e){toast(e.message||'Could not save the changes','err');return}
+    finally{eb.disabled=false;eb.innerHTML=o}
+  }
   // The cheque is what accounts verifies the token account against, and the mail
   // is what delivers it. Adding it in a later resubmission does NOT re-send, so
   // a mail sent without it never gets one. Zero-token deals have no cheque by
@@ -883,7 +903,7 @@ async function sendEmail(){
   try{
     const r=await fetch(`${API}/api/token-request/send-email/${currentUid}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({force})});
     const d=await r.json();if(!r.ok)throw new Error(d.error);
-    toast('Email sent successfully!','ok',5000);btn.innerHTML='🔄 Resend Email';btn.style.borderColor='var(--grn)';btn.style.color='var(--grn)';btn.dataset.sent='1';btn.disabled=false;
+    toast('Sent for approval','ok',5000);btn.innerHTML='🔄 Resend for approval';btn.style.borderColor='var(--grn)';btn.style.color='var(--grn)';btn.dataset.sent='1';btn.disabled=false;
   }catch(e){toast(e.message||'Failed to send email','err');btn.innerHTML=orig;btn.disabled=false;
     if(e.message&&e.message.includes('log out')){toast('Please logout and login again to authorize Gmail','warn',8000)}}
 }

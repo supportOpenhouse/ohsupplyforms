@@ -36,6 +36,11 @@ module.exports=function(pool){
       const{rows}=await pool.query('SELECT * FROM properties WHERE uid=$1',[d.uid]);
       if(!rows.length)return res.status(404).json({error:'UID not found'});
       const oldRow=rows[0];const wasSubmitted=!!oldRow.token_submitted_at;
+      // Form 3 is submitted once (22 Dec 2026); changes after that come with Send for approval,
+      // which saves them first (for_approval). A plain second submit is refused (an old page
+      // may still send one).
+      if(!isDraft&&wasSubmitted&&!oldRow.token_is_draft&&!d.for_approval)
+        return res.status(409).json({error:'Already submitted. Change the details, then Send for approval: it saves them and sends the mail.'});
       // Owner Staying must say whether the owner will vacate (Form 6 asks it too).
       const ownerStaying=d.occupancy_status==='Owner Staying';
       const willVacate=ownerStaying&&['Yes','No'].includes(d.owner_will_vacate)?d.owner_will_vacate:null;
@@ -67,10 +72,10 @@ module.exports=function(pool){
       if(brokerage)Object.assign(d,{deal_token_amount:0,total_deposit:0,performance_guarantee:0,refundable_deposit:0,
         rent_payable_initial_period:'N/A',ama_pg_non_forfeitable:null});
 
-      // A REJECTED token submitted again goes back to Pending on the Supply Closure Tracker,
-      // for a fresh decision (17 Dec 2026). Only while the token isn't paid; an approved one
-      // stands. The rejection's remark stays in the tracker's Notes.
-      const reopen=!isDraft&&oldRow.token_approval==='not_approved'&&!(await tokenPaid(oldRow));
+      // A rejected token no longer goes back to Pending on a resubmit (22 Dec 2026): only
+      // Send for approval (send-email below) does that, when the mail actually goes.
+      const reopen=false;
+
 
       // Form 3 re-writes the unit's identity columns on every submit, so a field
       // that arrives blank BLANKS the stored value. That is how floor was lost:
@@ -152,8 +157,6 @@ module.exports=function(pool){
          d.co_owner_pan_url||null,d.co_owner_cheque_url||null,reopen,
          brokerage,model,brokPct,brokGst]);
       res.json({success:true,uid:d.uid,draft:isDraft});
-      if(reopen)logger.log(d.uid,'token_approval_reopened','token_approval',req.user?.email,req.user?.name,
-        {field:'token_approval',old:'not_approved',new:'',why:'Form 3 resubmitted',rejected_by:oldRow.token_approval_by,rejected_at:oldRow.token_approval_at}).catch(()=>{});
       pool.query('SELECT * FROM properties WHERE uid=$1',[d.uid]).then(({rows:nu})=>
         logger.logFormSubmit(d.uid,'token_request_submitted',3,req.user?.email,req.user?.name,{isDraft,wasSubmitted,oldRow,newRow:nu[0]})).catch(()=>{});
     }catch(e){console.error('TokenReq:',e);res.status(500).json({error:e.message})}
@@ -269,10 +272,19 @@ module.exports=function(pool){
       // same message — which is what the original COALESCE was really protecting. They
       // are only overwritten when this send actually produced them, so a send that
       // returns no ids cannot blank a good pointer.
+      // Sent for approval again after a rejection on the Supply Tracker: back to Pending for a
+      // fresh decision (22 Dec 2026; it used to happen on any resubmit). Only while the token
+      // isn't paid; an approved one stands. The rejection's remark stays in the tracker's Notes.
+      const reopen=p.token_approval==='not_approved'&&!(await tokenPaid(p));
       await pool.query(`UPDATE properties SET token_request_email_sent=TRUE,
         txn_mgmt_thread_id=COALESCE($2,txn_mgmt_thread_id),
         txn_mgmt_message_id=COALESCE($3,txn_mgmt_message_id),
-        updated_at=NOW() WHERE uid=$1`,[req.params.uid,result.threadId||null,result.rfc822MsgId||null]);
+        token_approval=CASE WHEN $4::boolean THEN NULL ELSE token_approval END,
+        token_approval_by=CASE WHEN $4::boolean THEN NULL ELSE token_approval_by END,
+        token_approval_at=CASE WHEN $4::boolean THEN NULL ELSE token_approval_at END,
+        updated_at=NOW() WHERE uid=$1`,[req.params.uid,result.threadId||null,result.rfc822MsgId||null,reopen]);
+      if(reopen)logger.log(req.params.uid,'token_approval_reopened','token_approval',req.user?.email,req.user?.name,
+        {field:'token_approval',old:'not_approved',new:'',why:'Sent for approval again',rejected_by:p.token_approval_by,rejected_at:p.token_approval_at}).catch(()=>{});
       console.log(`Email sent for ${req.params.uid} by ${user.email} — gmailId: ${result.messageId} | rfc822: ${result.rfc822MsgId} | threadId: ${result.threadId}`);
       res.json({success:true,messageId:result.messageId});
       notifyTokenRequest(p,{email:req.user?.email,name:req.user?.name}).catch(e=>console.error('WA token notify error:',e));
