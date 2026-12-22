@@ -681,8 +681,15 @@ function collectBody(){const fd=new FormData(document.getElementById('tokenForm'
 // Send for approval, which saves them first (forApproval), so a token Rahool rejected on the
 // Supply Tracker is Pending again only when the mail goes, never on a plain resubmit.
 let savedSnapshot=null;
-function setSubmitted(done){const b=document.getElementById('submitBtn');b.disabled=done;
-  b.innerHTML=done?'Submitted ✓':'Submit';b.title=done?'Already submitted. Change details, then Send for approval: it saves them and sends the mail.':''}
+// Admins may submit again (22 Dec 2026): that saves without sending for approval, so it never
+// puts a rejected token back to Pending. The server checks the same (routes/token-request.js).
+let IS_ADMIN=false,submittedNow=false;
+function setSubmitted(done){submittedNow=done;const b=document.getElementById('submitBtn');const admin=done&&IS_ADMIN;
+  b.disabled=done&&!admin;
+  b.innerHTML=!done?'Submit':admin?'Submit again':'Submitted ✓';
+  b.title=!done?'':admin?'Admin: saves the changes without sending for approval'
+    :'Already submitted. Change details, then Send for approval: it saves them and sends the mail.'}
+fetch('/auth/me').then(r=>r.ok?r.json():null).then(me=>{IS_ADMIN=!!(me&&me.is_admin);setSubmitted(submittedNow)}).catch(()=>{});
 function validateSubmit(){
   const{valid,missing}=validateForm('tokenForm');if(!valid){toast(`Missing: ${missing.slice(0,3).join(', ')}`,'err');return false}
   if(isBrokerage()){const v=parseFloat(document.getElementById('brokPct').value);
@@ -712,8 +719,10 @@ document.getElementById('submitBtn').addEventListener('click',async()=>{
   if(document.getElementById('submitBtn').disabled)return;
   if(!validateSubmit())return;
   let ok=false;
+  const again=submittedNow;
   await submitBtn(document.getElementById('submitBtn'),async()=>{await saveForm(false);ok=true;
-    document.getElementById('emailBtn').disabled=false;toast('Submitted. Now Send for approval.','ok',5000)});
+    document.getElementById('emailBtn').disabled=false;
+    toast(again?'Saved. Not sent for approval: use Send for approval to send it.':'Submitted. Now Send for approval.','ok',5000)});
   if(ok)setSubmitted(true)});
 
 document.getElementById('emailBtn').addEventListener('click',async()=>{

@@ -38,8 +38,8 @@ module.exports=function(pool){
       const oldRow=rows[0];const wasSubmitted=!!oldRow.token_submitted_at;
       // Form 3 is submitted once (22 Dec 2026); changes after that come with Send for approval,
       // which saves them first (for_approval). A plain second submit is refused (an old page
-      // may still send one).
-      if(!isDraft&&wasSubmitted&&!oldRow.token_is_draft&&!d.for_approval)
+      // may still send one), except for admins.
+      if(!isDraft&&wasSubmitted&&!oldRow.token_is_draft&&!d.for_approval&&!req.user?.is_admin)
         return res.status(409).json({error:'Already submitted. Change the details, then Send for approval: it saves them and sends the mail.'});
       // Owner Staying must say whether the owner will vacate (Form 6 asks it too).
       const ownerStaying=d.occupancy_status==='Owner Staying';
