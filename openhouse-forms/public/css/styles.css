@@ -232,6 +232,8 @@ hr.div{border:none;border-top:1px solid var(--bd);margin:10px 0}
 /* L1/L2/L3 society category (master_societies.category) — admin + My Properties */
 .soc-cat{display:inline-block;flex:none;margin-left:6px;font-size:10.5px;font-weight:700;letter-spacing:.3px;padding:1px 6px;border-radius:8px;border:1px solid currentColor;line-height:1.5;white-space:nowrap;vertical-align:middle}
 .soc-cat-1{color:#16a34a}.soc-cat-2{color:#d97706}.soc-cat-3{color:#6b7280}
+/* society name in its category colour, same as the tag */
+.soc-name-1{color:#16a34a}.soc-name-2{color:#d97706}.soc-name-3{color:#6b7280}
 
 /* ═══ MOBILE ═══ */
 @media(max-width:600px){

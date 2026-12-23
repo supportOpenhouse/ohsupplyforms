@@ -362,6 +362,8 @@ function fmtDt(d){if(!d)return'';const dt=new Date(d);return dt.toLocaleDateStri
 function fmtDtFull(d){if(!d)return'—';const dt=new Date(d);return dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})+' '+dt.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true})}
 // L1/L2/L3 tag; society_category comes from /api/properties + /api/admin/property (utils/society-category.js)
 function socCat(c){return[1,2,3].includes(c)?`<span class="soc-cat soc-cat-${c}" title="Society category">L${c}</span>`:''}
+// Society name (escaped) in its L1/L2/L3 colour.
+function socName(p){const n=calEsc(p.society_name);return[1,2,3].includes(p.society_category)?`<span class="soc-name-${p.society_category}">${n}</span>`:n}
 function latestTs(p){const ts=[p.schedule_submitted_at,p.visit_submitted_at,p.token_submitted_at,p.token_deal_submitted_at,p.ama_submitted_at,p.final_submitted_at,p.cp_bill_submitted_at,p.listing_submitted_at].filter(Boolean);if(!ts.length)return null;return ts.reduce((a,b)=>new Date(a)>new Date(b)?a:b)}
 
 function getStage(p){
@@ -456,7 +458,7 @@ function render(){let d=[...allData];const q=document.getElementById('fQ').value
     return`<tr class="${rowCls}"><td class="col-sn" style="font-size:10px;color:var(--tx3);text-align:center">${idx+1}</td><td class="col-uid" style="font-family:var(--mono);font-size:10px;font-weight:600">${uidCell}${leadSuffix}${deadBadge}${refundBadge}</td>
       <td class="col-stage"><span class="stage-pill ${stage.cls}">${stage.label}</span></td>
       <td class="col-act">${noActs?'<span style="font-size:10px">—</span>':acts.join(' ')}</td>
-      <td class="col-city">${p.city||'—'}</td><td class="col-soc">${p.society_name||'—'}${socCat(p.society_category)}</td><td class="col-unit">${unitCol(p)||'—'}</td><td class="col-owner">${p.owner_broker_name||'—'}</td><td class="col-phone" style="font-family:var(--mono);font-size:10px">${p.contact_no||'—'}</td>
+      <td class="col-city">${p.city||'—'}</td><td class="col-soc">${p.society_name?socName(p):'—'}${socCat(p.society_category)}</td><td class="col-unit">${unitCol(p)||'—'}</td><td class="col-owner">${p.owner_broker_name||'—'}</td><td class="col-phone" style="font-family:var(--mono);font-size:10px">${p.contact_no||'—'}</td>
       <td class="col-name">${clickName(p.assigned_by,'ab')}</td><td class="col-name">${p.field_exec||'—'}</td><td class="col-name">${clickName(p.token_requested_by,'q')}</td>
       <td class="col-dt last-dt">${lastDt}</td></tr>`}).join('');
   tb.querySelectorAll('.person-link').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const field=a.dataset.field;
@@ -570,9 +572,9 @@ function openCalDay(el){
   document.getElementById('calDayList').innerHTML=visits.map(p=>{
     const st=visitCalStatus(p);
     const unit=[p.tower_no,p.unit_no].filter(Boolean).join('-');
-    const t1=[unit,p.society_name].filter(Boolean).join(' · ')||p.uid;
+    const t1=[calEsc(unit),p.society_name?socName(p):''].filter(Boolean).join(' · ')||calEsc(p.uid);
     const t2=`${p.uid}${p.owner_broker_name?' · '+p.owner_broker_name:''}`;
-    return `<div class="cal-visit" onclick="openModal('${p.uid}')"><div class="tm">${calTime(p.schedule_time)}</div><div class="mid"><div class="t1">${calEsc(t1)}</div><div class="t2">${calEsc(t2)}</div></div>${socCat(p.society_category)}<span class="vstat ${st}">${CAL_LBL[st]}</span></div>`;
+    return `<div class="cal-visit" onclick="openModal('${p.uid}')"><div class="tm">${calTime(p.schedule_time)}</div><div class="mid"><div class="t1">${t1}</div><div class="t2">${calEsc(t2)}</div></div>${socCat(p.society_category)}<span class="vstat ${st}">${CAL_LBL[st]}</span></div>`;
   }).join('')||'<div style="text-align:center;color:var(--tx3);padding:28px">No visits</div>';
   document.getElementById('calMonthView').style.display='none';
   document.getElementById('calDayView').style.display='block';
