@@ -21,6 +21,7 @@
 .prop-uid{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ac)}
 .prop-soc{font-size:12px;color:var(--tx);font-weight:500;flex:1;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prop-arrow{font-size:14px;color:var(--tx3);transition:transform .2s}
+.prop-hdr .soc-cat,.cal-visit .soc-cat{margin-left:0}
 .prop-card.open .prop-arrow{transform:rotate(180deg)}
 .prop-body{display:none;padding:0 14px 14px;border-top:1px solid var(--bd)}
 .prop-card.open .prop-body{display:block}
@@ -242,6 +243,9 @@ function getStage(p){
 
 const PROG_COLORS={1:'#3b82f6',2:'#6366f1',3:'#f59e0b',4:'#ec4899',5:'#8b5cf6',6:'#831843',7:'#0369a1',8:'#10b981',9:'#2d5a3d',0:'#b33a2e'};
 
+// L1/L2/L3 tag; society_category comes from /api/my-properties (utils/society-category.js)
+function socCat(c){return[1,2,3].includes(c)?`<span class="soc-cat soc-cat-${c}" title="Society category">L${c}</span>`:''}
+
 function pdv(label,val){
   const isEmpty=val===null||val===undefined||val===''||val==='null';
   return`<div class="pd-item"><div class="pd-label">${label}</div><div class="pd-value${isEmpty?' empty':''}">${isEmpty?'—':val}</div></div>`;
@@ -336,7 +340,7 @@ function renderProps(){
       <div class="prop-hdr" onclick="toggleCard(${idx})">
         <span class="prop-uid">${p.uid}</span>
         <span class="stage-pill ${stage.cls}">${stage.label}</span>
-        <span class="prop-soc">${subtitle}</span>
+        <span class="prop-soc">${subtitle}</span>${socCat(p.society_category)}
         <span class="prop-arrow">▼</span>
       </div>
       ${visitLine}
@@ -416,7 +420,7 @@ function openCalDay(el){
     const unit=[p.tower_no,p.unit_no].filter(Boolean).join('-');
     const t1=[unit,p.society_name].filter(Boolean).join(' · ')||p.uid;
     const t2=`${p.uid}${p.owner_broker_name?' · '+p.owner_broker_name:''}`;
-    return `<div class="cal-visit" onclick="calOpenProp('${p.uid}')"><div class="tm">${calTime(p.schedule_time)}</div><div class="mid"><div class="t1">${calEsc(t1)}</div><div class="t2">${calEsc(t2)}</div></div><span class="vstat ${st}">${CAL_LBL[st]}</span></div>`;
+    return `<div class="cal-visit" onclick="calOpenProp('${p.uid}')"><div class="tm">${calTime(p.schedule_time)}</div><div class="mid"><div class="t1">${calEsc(t1)}</div><div class="t2">${calEsc(t2)}</div></div>${socCat(p.society_category)}<span class="vstat ${st}">${CAL_LBL[st]}</span></div>`;
   }).join('')||'<div style="text-align:center;color:var(--tx3);padding:28px">No visits</div>';
   document.getElementById('calMonthView').style.display='none';
   document.getElementById('calDayView').style.display='block';

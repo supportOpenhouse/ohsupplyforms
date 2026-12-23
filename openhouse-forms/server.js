@@ -24,6 +24,7 @@ const { MIGRATION_SQL, COMPAT_SQL, LOGS_TABLE_SQL, WA_INTERAKT_TABLE_SQL } = req
 const { SOCIETIES } = require('./db/seed');
 const { isAuthenticated, hasFormAccess, isAdmin, hasAdminPanelAccess } = require('./middleware/auth');
 const { visibilityFilter } = require('./utils/visibility');
+const { annotateSocietyCategory } = require('./utils/society-category');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -139,7 +140,7 @@ app.get('/api/properties', isAuthenticated, hasAdminPanelAccess, async(req,res)=
   try{const vis=visibilityFilter(req.user);const{rows}=await pool.query(`SELECT uid,lead_id,city,locality,society_name,unit_no,tower_no,configuration,owner_broker_name,first_name,last_name,contact_no,
     assigned_by,field_exec,token_requested_by,is_dead,is_token_refunded,replicated,replicated_from,schedule_date,schedule_time,
     schedule_submitted_at,visit_submitted_at,token_submitted_at,token_is_draft,token_deal_submitted_at,ama_submitted_at,pending_request_submitted_at,final_submitted_at,cp_bill_submitted_at,listing_submitted_at,created_at
-    FROM properties WHERE TRUE${vis.clause} ORDER BY created_at DESC`,vis.params);res.json(rows)}catch(e){console.error('Properties list error:',e.message);res.status(500).json({error:e.message})}
+    FROM properties WHERE TRUE${vis.clause} ORDER BY created_at DESC`,vis.params);res.json(await annotateSocietyCategory(pool,rows))}catch(e){console.error('Properties list error:',e.message);res.status(500).json({error:e.message})}
 });
 
 // Add-Society validation rules — the single source of truth. The admin modal fetches these
@@ -208,7 +209,7 @@ app.post('/api/admin/society', isAuthenticated, isAdmin, async(req,res)=>{
 
 app.get('/api/admin/property/:uid', isAuthenticated, isAdmin, async(req,res)=>{
   try{const{rows}=await pool.query('SELECT * FROM properties WHERE uid=$1',[req.params.uid]);
-    if(!rows.length)return res.status(404).json({error:'Not found'});res.json(rows[0])}catch(e){console.error('Property detail error:',e.message);res.status(500).json({error:e.message})}
+    if(!rows.length)return res.status(404).json({error:'Not found'});res.json((await annotateSocietyCategory(pool,rows))[0])}catch(e){console.error('Property detail error:',e.message);res.status(500).json({error:e.message})}
 });
 
 // Fields an admin may edit (and that get copied on replicate). Module-scoped so both handlers share it.
@@ -494,7 +495,7 @@ app.get('/api/my-properties', isAuthenticated, async(req,res)=>{
       schedule_submitted_at,visit_submitted_at,token_submitted_at,token_is_draft,
       token_deal_submitted_at,ama_submitted_at,pending_request_submitted_at,final_submitted_at,cp_bill_submitted_at,listing_submitted_at
       FROM properties ${baseWhere} ORDER BY created_at DESC`,vis.params);
-    res.json(rows)}catch(e){console.error('MyProps error:',e.message);res.status(500).json({error:e.message})}
+    res.json(await annotateSocietyCategory(pool,rows))}catch(e){console.error('MyProps error:',e.message);res.status(500).json({error:e.message})}
 });
 
 // Diagnostic: test whether the logged-in user's Google token can write to Calendar.
